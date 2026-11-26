@@ -1,0 +1,1641 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Tooth Bucket Monitor — Inspeksi Keausan GET</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            navy: {
+              900: '#142636',
+              800: '#1F3A52',
+              700: '#2A4D6D',
+              100: '#E8EFF5',
+              50: '#F4F8FB',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f1f5f9;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* Hilangkan spinner panah kecil pada input number agar tampilan bersih di mobile */
+    input[type='number']::-webkit-inner-spin-button,
+    input[type='number']::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type='number'] {
+      -moz-appearance: textfield;
+    }
+    .safe-bottom {
+      padding-bottom: env(safe-area-inset-bottom, 12px);
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased selection:bg-navy-800 selection:text-white">
+
+  <!-- Container Utama Mobile-First (Terpusat di desktop, penuh di ponsel) -->
+  <div class="min-h-screen max-w-lg mx-auto bg-slate-50 shadow-xl flex flex-col relative pb-24">
+
+    <!-- Header Atas Sticky -->
+    <header class="bg-navy-800 text-white px-4 pt-4 pb-3.5 sticky top-0 z-30 shadow-md">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center border border-white/20 shrink-0">
+            <!-- Ikon Tooth Bucket SVG -->
+            <svg class="w-5 h-5 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 7h8l10 5-10 5H3V7z" />
+              <circle cx="7" cy="12" r="1.5" fill="currentColor" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-base font-extrabold tracking-tight leading-tight">TOOTH BUCKET MONITOR</h1>
+            <p id="header-subtitle" class="text-[11px] text-slate-200 font-medium">EX-1251 • PC1250SP-8R • 650 HM</p>
+          </div>
+        </div>
+        <div id="header-badge-area" class="flex items-center gap-1.5 shrink-0">
+          <!-- Diisi otomatis via JS -->
+        </div>
+      </div>
+    </header>
+
+    <!-- Toast / Notifikasi Non-Blocking (Pengganti alert) -->
+    <div id="toast-box" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 hidden max-w-xs w-[90%] pointer-events-none">
+      <div id="toast-content" class="bg-slate-900/95 text-white text-xs font-semibold px-4 py-3 rounded-xl shadow-lg text-center border border-white/10">
+        Laporan tersimpan dan tersalin
+      </div>
+    </div>
+
+    <!-- KONTEN UTAMA -->
+    <main class="flex-1 p-3.5 space-y-3.5">
+
+      <!-- ============================================================== -->
+      <!-- TAB 1: UNIT & PARAMETER OTOMATIS                               -->
+      <!-- ============================================================== -->
+      <section id="view-unit" class="space-y-3.5">
+
+        <!-- Kartu Ringkasan Status Bucket Cepat -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+          <div class="flex items-center justify-between mb-2.5">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Ringkasan Bucket Saat Ini</span>
+            <span id="summary-active-count" class="text-xs font-semibold text-navy-800 bg-navy-100 px-2.5 py-0.5 rounded-full">6 Tooth Aktif</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="bg-rose-50 border border-rose-200 rounded-xl p-2.5">
+              <div id="count-ganti" class="text-xl font-extrabold text-rose-700 leading-none">1</div>
+              <div class="text-[11px] font-bold text-rose-700 mt-1">GANTI SEGERA</div>
+            </div>
+            <div class="bg-amber-50 border border-amber-200 rounded-xl p-2.5">
+              <div id="count-warn" class="text-xl font-extrabold text-amber-700 leading-none">2</div>
+              <div class="text-[11px] font-bold text-amber-700 mt-1">WARNING</div>
+            </div>
+            <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5">
+              <div id="count-aman" class="text-xl font-extrabold text-emerald-700 leading-none">3</div>
+              <div class="text-[11px] font-bold text-emerald-700 mt-1">AMAN</div>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2 mt-2.5 pt-2.5 border-t border-slate-100 text-xs">
+            <div class="flex justify-between items-center bg-slate-50 px-3 py-2 rounded-xl">
+              <span class="text-slate-500">Avg Keausan:</span>
+              <span id="summary-avg-wear" class="font-bold text-slate-800">30,9%</span>
+            </div>
+            <div class="flex justify-between items-center bg-slate-50 px-3 py-2 rounded-xl">
+              <span class="text-slate-500">Min Sisa HM:</span>
+              <span id="summary-min-hm" class="font-bold text-rose-700">0 HM</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Kartu 1: Identitas Unit & Operasional -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+            <h2 class="text-xs font-extrabold uppercase tracking-wider text-navy-800">1. Identitas Unit &amp; Operasional</h2>
+            <span class="text-[11px] text-slate-400 font-medium">Input Lapangan</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="inp-kode-unit" class="block text-xs font-semibold text-slate-600 mb-1">Kode Unit / Lambung</label>
+              <input id="inp-kode-unit" type="text" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-navy-800 focus:border-navy-800" placeholder="Misal: EX-1251" />
+            </div>
+            <div>
+              <label for="inp-tanggal" class="block text-xs font-semibold text-slate-600 mb-1">Tanggal Inspeksi</label>
+              <input id="inp-tanggal" type="date" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-navy-800" />
+            </div>
+          </div>
+
+          <div>
+            <label for="inp-model" class="block text-xs font-semibold text-slate-600 mb-1">Model Excavator (27 Referensi OEM)</label>
+            <select id="inp-model" class="w-full rounded-xl border-2 border-navy-800/30 bg-navy-50 px-3 py-3 text-sm font-extrabold text-navy-900 focus:outline-none focus:ring-2 focus:ring-navy-800">
+              <!-- Diisi via JS dari 27 Model -->
+            </select>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="inp-hm-now" class="block text-xs font-semibold text-slate-600 mb-1">HM Saat Ini</label>
+              <input id="inp-hm-now" type="number" inputmode="decimal" step="1" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-navy-800" placeholder="12450" />
+            </div>
+            <div>
+              <label for="inp-hm-install" class="block text-xs font-semibold text-slate-600 mb-1">HM Pasang Tooth Baru</label>
+              <input id="inp-hm-install" type="number" inputmode="decimal" step="1" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-navy-800" placeholder="11800" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="inp-lokasi" class="block text-xs font-semibold text-slate-600 mb-1">Lokasi / Pit Kerja</label>
+              <input id="inp-lokasi" type="text" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-navy-800" placeholder="Pit / Area" />
+            </div>
+            <div>
+              <label for="inp-inspector" class="block text-xs font-semibold text-slate-600 mb-1">Inspector / Mekanik</label>
+              <input id="inp-inspector" type="text" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-navy-800" placeholder="Nama Mekanik" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Kartu 2: Parameter Standar Otomatis (VLOOKUP + Override) -->
+        <div class="bg-navy-50 rounded-2xl p-4 shadow-sm border border-navy-800/20 space-y-3">
+          <div class="flex items-center justify-between border-b border-navy-800/10 pb-2">
+            <div>
+              <h2 class="text-xs font-extrabold uppercase tracking-wider text-navy-800">2. Parameter Standar (Otomatis)</h2>
+              <p id="model-meta-info" class="text-[11px] text-slate-500 mt-0.5">Komatsu • Mass Excavation / OB</p>
+            </div>
+            <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-navy-800 cursor-pointer select-none bg-white px-2.5 py-1.5 rounded-xl border border-navy-800/20">
+              <input id="chk-manual-override" type="checkbox" class="rounded text-navy-800 focus:ring-navy-800 w-4 h-4" />
+              <span>Edit Std</span>
+            </label>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5 text-xs">
+            <div class="bg-white rounded-xl p-3 border border-slate-200">
+              <span class="text-slate-500 block">Ref. Part No. Tooth</span>
+              <span id="disp-part-no" class="text-sm font-extrabold text-navy-900 mt-0.5 block">XS115RC</span>
+            </div>
+            <div class="bg-white rounded-xl p-3 border border-slate-200">
+              <span class="text-slate-500 block">HM Terpakai (Aktual)</span>
+              <span id="disp-hm-used" class="text-sm font-extrabold text-navy-900 mt-0.5 block">650 HM</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <div class="bg-white rounded-xl p-2.5 border border-slate-200">
+              <label for="inp-std-length" class="block text-[11px] font-semibold text-slate-500">Panjang Baru</label>
+              <div class="flex items-baseline gap-1 mt-1">
+                <input id="inp-std-length" type="number" inputmode="decimal" step="0.1" disabled class="w-full text-sm font-extrabold text-slate-800 bg-transparent disabled:text-slate-800 enabled:border-b enabled:border-navy-800 focus:outline-none" />
+                <span class="text-[10px] font-semibold text-slate-400">mm</span>
+              </div>
+            </div>
+            <div class="bg-white rounded-xl p-2.5 border border-slate-200">
+              <label for="inp-limit-pct" class="block text-[11px] font-semibold text-slate-500">Batas Limit</label>
+              <div class="flex items-baseline gap-1 mt-1">
+                <input id="inp-limit-pct" type="number" inputmode="decimal" step="1" max="90" min="10" disabled class="w-full text-sm font-extrabold text-rose-700 bg-transparent disabled:text-rose-700 enabled:border-b enabled:border-navy-800 focus:outline-none" />
+                <span class="text-[10px] font-semibold text-slate-400">%</span>
+              </div>
+            </div>
+            <div class="bg-white rounded-xl p-2.5 border border-slate-200">
+              <label for="inp-warn-pct" class="block text-[11px] font-semibold text-slate-500">Warning</label>
+              <div class="flex items-baseline gap-1 mt-1">
+                <input id="inp-warn-pct" type="number" inputmode="decimal" step="1" max="85" min="5" disabled class="w-full text-sm font-extrabold text-amber-700 bg-transparent disabled:text-amber-700 enabled:border-b enabled:border-navy-800 focus:outline-none" />
+                <span class="text-[10px] font-semibold text-slate-400">%</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between bg-white px-3 py-2.5 rounded-xl border border-slate-200 text-xs">
+            <span class="font-semibold text-slate-600">Panjang Limit Minimum (Wajib Ganti):</span>
+            <span id="disp-limit-mm" class="text-sm font-extrabold text-rose-700">295,8 mm</span>
+          </div>
+
+          <button type="button" onclick="switchTab('input')" class="w-full bg-navy-800 hover:bg-navy-900 active:scale-[0.99] transition text-white font-bold text-sm py-3.5 px-4 rounded-xl shadow-sm flex items-center justify-center gap-2">
+            <span>Lanjut Input Pengukuran Tooth</span>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+            </svg>
+          </button>
+        </div>
+      </section>
+
+      <!-- ============================================================== -->
+      <!-- TAB 2: INPUT & DAFTAR KARTU TOOTH (#1 - #8)                    -->
+      <!-- ============================================================== -->
+      <section id="view-input" class="hidden space-y-3">
+
+        <!-- Bar Info Parameter Mini di Atas Tab Input -->
+        <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200 flex items-center justify-between text-xs">
+          <div>
+            <span class="text-slate-500">Std Baru:</span>
+            <strong id="mini-std-mm" class="text-slate-800">510,0 mm</strong>
+            <span class="mx-1.5 text-slate-300">|</span>
+            <span class="text-slate-500">Min Limit:</span>
+            <strong id="mini-limit-mm" class="text-rose-700">295,8 mm</strong>
+          </div>
+          <label class="inline-flex items-center gap-1.5 font-semibold text-navy-800 bg-navy-50 px-2.5 py-1.5 rounded-xl border border-navy-800/15 cursor-pointer select-none">
+            <input id="chk-show-optional" type="checkbox" class="rounded text-navy-800 w-3.5 h-3.5" />
+            <span>Tooth #7–#8</span>
+          </label>
+        </div>
+
+        <!-- Panduan Ukur Singkat (Collapsible) -->
+        <details class="bg-amber-50/90 border border-amber-200 rounded-2xl p-3 text-xs text-amber-950">
+          <summary class="font-bold cursor-pointer select-none flex items-center justify-between">
+            <span>Panduan Titik Ukur Lapangan (Ketuk untuk lihat)</span>
+            <span class="text-[11px] underline text-amber-800">Info</span>
+          </summary>
+          <p class="mt-2 leading-relaxed text-amber-900">
+            Ukur lurus sejajar sumbu tooth dari <strong>bibir belakang collar (bahu adapter)</strong> hingga ke <strong>ujung depan (tip)</strong> dalam satuan <strong>mm</strong>. Ketuk kartu tooth di bawah untuk mengisi angka.
+          </p>
+        </details>
+
+        <!-- Kontainer Daftar Kartu Tooth -->
+        <div id="tooth-cards-container" class="space-y-2.5">
+          <!-- Di-render otomatis via JS -->
+        </div>
+      </section>
+
+      <!-- ============================================================== -->
+      <!-- TAB 3: GRAFIK & REKAP LAPORAN                                  -->
+      <!-- ============================================================== -->
+      <section id="view-rekap" class="hidden space-y-3.5">
+
+        <!-- Grafik Profil Keausan Kiri -> Kanan -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+          <div class="flex items-center justify-between mb-1">
+            <h2 class="text-xs font-extrabold uppercase tracking-wider text-navy-800">Profil Keausan Bucket (Kiri → Kanan)</h2>
+            <span id="chart-limit-tag" class="text-[11px] font-bold text-rose-700 bg-rose-50 px-2 py-0.5 rounded-full border border-rose-200">Limit 42%</span>
+          </div>
+          <p class="text-[11px] text-slate-500 mb-3">Persentase keausan tiap posisi tooth dibanding batas limit</p>
+
+          <div class="w-full relative">
+            <canvas id="wear-chart-canvas" class="w-full rounded-xl bg-slate-50 border border-slate-100"></canvas>
+          </div>
+
+          <div class="flex items-center justify-center gap-4 mt-3 text-[11px] font-semibold text-slate-600">
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span>Aman</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block"></span>Warning</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-600 inline-block"></span>Ganti Segera</span>
+          </div>
+        </div>
+
+        <!-- Ringkasan Statistik Bucket -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-2.5">
+          <h2 class="text-xs font-extrabold uppercase tracking-wider text-navy-800 border-b border-slate-100 pb-2">Rekapitulasi Performa Bucket</h2>
+          <div class="grid grid-cols-2 gap-2.5 text-xs">
+            <div class="bg-slate-50 p-3 rounded-xl border border-slate-100">
+              <span class="text-slate-500 block">Rata-rata Panjang Aktual</span>
+              <span id="recap-avg-len" class="text-base font-extrabold text-slate-800 mt-0.5 block">352,5 mm</span>
+            </div>
+            <div class="bg-slate-50 p-3 rounded-xl border border-slate-100">
+              <span class="text-slate-500 block">Rata-rata Keausan</span>
+              <span id="recap-avg-wear" class="text-base font-extrabold text-slate-800 mt-0.5 block">30,9%</span>
+            </div>
+            <div class="bg-slate-50 p-3 rounded-xl border border-slate-100">
+              <span class="text-slate-500 block">Rata-rata Wear Rate</span>
+              <span id="recap-avg-rate" class="text-base font-extrabold text-navy-800 mt-0.5 block">24,23 mm/100HM</span>
+            </div>
+            <div class="bg-slate-50 p-3 rounded-xl border border-slate-100">
+              <span class="text-slate-500 block">Sisa Umur Terkritis</span>
+              <span id="recap-min-life" class="text-base font-extrabold text-rose-700 mt-0.5 block">0 HM (#6)</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Pratinjau Teks Laporan WhatsApp + SAVE & Kirim Spreadsheet -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-extrabold uppercase tracking-wider text-navy-800">Format Laporan WhatsApp</h2>
+            <span class="text-[11px] text-emerald-700 font-semibold">Siap Kirim Grup</span>
+          </div>
+          <pre id="wa-preview-text" class="bg-slate-900 text-slate-100 text-[11px] leading-relaxed p-3 rounded-xl overflow-x-auto whitespace-pre-wrap font-mono"></pre>
+
+          <button type="button" id="btn-save-copy-wa" onclick="saveAndCopyWaReport()" class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] transition text-white font-extrabold text-sm py-3.5 px-4 rounded-xl shadow-sm flex items-center justify-center gap-2">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" />
+            </svg>
+            <span>SAVE &amp; Salin Laporan WA</span>
+          </button>
+
+          <div id="save-action-banner" class="hidden rounded-xl px-3.5 py-2.5 text-xs border transition-all" role="status" aria-live="polite">
+            <div id="save-action-title" class="font-extrabold text-slate-900">Laporan tersimpan dan tersalin</div>
+            <div id="save-action-sheet-msg" class="text-[11px] text-slate-700 mt-0.5">Menunggu status pengiriman ke Spreadsheet...</div>
+          </div>
+
+          <div class="flex items-center justify-between gap-2 text-[11px] text-slate-500 pt-0.5">
+            <span id="sheet-status-detail">Kirim otomatis ke Spreadsheet PIC aktif saat klik SAVE &amp; Salin Laporan WA.</span>
+            <button type="button" id="btn-retry-queue" onclick="flushOfflineQueue(true)" class="hidden font-bold text-navy-800 underline shrink-0">
+              Kirim Antrean
+            </button>
+          </div>
+        </div>
+
+        <!-- Tombol Reset Data Contoh -->
+        <div class="pt-0.5">
+          <button type="button" onclick="openResetConfirm()" class="w-full bg-white hover:bg-rose-50 active:scale-[0.99] transition text-rose-700 border border-rose-200 font-bold text-xs py-3.5 px-4 rounded-xl flex items-center justify-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            <span>Reset Data Contoh</span>
+          </button>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- ============================================================== -->
+    <!-- BOTTOM NAVIGATION BAR (3 TAB)                                  -->
+    <!-- ============================================================== -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-lg bg-white border-t border-slate-200 shadow-[0_-4px_12px_rgba(15,23,42,0.06)] z-30 safe-bottom">
+      <div class="grid grid-cols-3">
+        <button type="button" id="nav-btn-unit" onclick="switchTab('unit')" class="flex flex-col items-center justify-center py-2.5 px-2 text-navy-800 font-bold border-t-2 border-navy-800 transition">
+          <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+          <span class="text-[11px]">Unit &amp; Parameter</span>
+        </button>
+
+        <button type="button" id="nav-btn-input" onclick="switchTab('input')" class="flex flex-col items-center justify-center py-2.5 px-2 text-slate-400 font-semibold border-t-2 border-transparent transition">
+          <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+          </svg>
+          <span class="text-[11px]">Input Tooth</span>
+        </button>
+
+        <button type="button" id="nav-btn-rekap" onclick="switchTab('rekap')" class="flex flex-col items-center justify-center py-2.5 px-2 text-slate-400 font-semibold border-t-2 border-transparent transition">
+          <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+          </svg>
+          <span class="text-[11px]">Grafik &amp; Rekap</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- ============================================================== -->
+    <!-- MODAL QUICK INPUT EDITOR PER TOOTH                             -->
+    <!-- ============================================================== -->
+    <div id="tooth-modal" class="fixed inset-0 z-50 hidden bg-slate-900/65 backdrop-blur-xs flex items-end sm:items-center justify-center">
+      <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl border-t border-slate-200 max-h-[92vh] overflow-y-auto space-y-4">
+
+        <!-- Header Modal -->
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-navy-800">INPUT PENGUKURAN CEPAT</span>
+            <h3 id="modal-tooth-title" class="text-base font-extrabold text-slate-900">TOOTH #1 — Kiri Luar (LH Side)</h3>
+          </div>
+          <button type="button" onclick="closeToothModal()" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 font-bold" aria-label="Tutup">
+            ✕
+          </button>
+        </div>
+
+        <!-- Input Angka Besar Panjang Aktual -->
+        <div>
+          <div class="flex justify-between items-baseline mb-1.5">
+            <label for="modal-actual-mm" class="text-xs font-bold text-slate-700">Panjang Aktual (mm)</label>
+            <span id="modal-ref-range" class="text-[11px] font-semibold text-slate-500">Std: 510,0 | Min: 295,8 mm</span>
+          </div>
+          <div class="relative">
+            <input id="modal-actual-mm" type="number" inputmode="decimal" step="0.1" class="w-full rounded-2xl border-2 border-navy-800 bg-navy-50/50 px-4 py-3.5 text-center text-2xl font-extrabold text-navy-900 focus:outline-none focus:ring-4 focus:ring-navy-800/20" placeholder="0.0" />
+            <span class="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">mm</span>
+          </div>
+        </div>
+
+        <!-- Dropdown Kondisi Pin & Adapter -->
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="modal-pin" class="block text-xs font-bold text-slate-700 mb-1">Kondisi Pin &amp; Retainer</label>
+            <select id="modal-pin" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-3 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-navy-800">
+              <option value="Baik">Baik</option>
+              <option value="Aus Ringan">Aus Ringan</option>
+              <option value="Aus Berat">Aus Berat</option>
+              <option value="Hilang/Rusak">Hilang/Rusak</option>
+            </select>
+          </div>
+          <div>
+            <label for="modal-adapter" class="block text-xs font-bold text-slate-700 mb-1">Kondisi Adapter</label>
+            <select id="modal-adapter" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-3 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-navy-800">
+              <option value="Baik">Baik</option>
+              <option value="Aus Ringan">Aus Ringan</option>
+              <option value="Aus Berat">Aus Berat</option>
+              <option value="Hilang/Rusak">Hilang/Rusak</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Catatan / Tindakan -->
+        <div>
+          <label for="modal-note" class="block text-xs font-bold text-slate-700 mb-1">Catatan / Tindakan</label>
+          <input id="modal-note" type="text" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-navy-800" placeholder="Misal: Normal / Siapkan pin cadangan" />
+        </div>
+
+        <!-- Kotak Hasil Hitung Otomatis Live di Modal -->
+        <div id="modal-live-box" class="rounded-2xl p-3.5 border-2 border-amber-300 bg-amber-50 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-700">Hasil Perhitungan Otomatis:</span>
+            <span id="modal-live-badge" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-amber-200 text-amber-900">WARNING</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-xs pt-1">
+            <div>
+              <span class="text-slate-500 block">Keausan:</span>
+              <strong id="modal-live-wear" class="text-slate-900 text-sm">195,0 mm (38,2%)</strong>
+            </div>
+            <div>
+              <span class="text-slate-500 block">Sisa Daging &amp; Est. Umur:</span>
+              <strong id="modal-live-rem" class="text-slate-900 text-sm">19,2 mm • 64 HM</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tombol Simpan & Lanjut -->
+        <div class="pt-1 space-y-2">
+          <button type="button" id="btn-save-next" onclick="saveAndNextTooth()" class="w-full bg-navy-800 hover:bg-navy-900 active:scale-[0.99] transition text-white font-extrabold text-sm py-3.5 px-4 rounded-xl shadow-md">
+            SIMPAN &amp; LANJUT TOOTH #2 →
+          </button>
+          <button type="button" onclick="saveAndCloseModal()" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs py-2.5 px-4 rounded-xl">
+            Simpan &amp; Tutup
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================================== -->
+    <!-- MODAL KONFIRMASI RESET DATA (PENGGANTI confirm())              -->
+    <!-- ============================================================== -->
+    <div id="reset-modal" class="fixed inset-0 z-50 hidden bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-4">
+      <div class="bg-white w-full max-w-sm rounded-2xl p-5 shadow-2xl space-y-4">
+        <h3 class="text-base font-extrabold text-slate-900">Reset ke Data Contoh Awal?</h3>
+        <p class="text-xs text-slate-600 leading-relaxed">
+          Seluruh perubahan pengukuran saat ini akan dikembalikan ke data bawaan form (Unit <strong>EX-1251 • PC1250SP-8R</strong>).
+        </p>
+        <div class="grid grid-cols-2 gap-2.5 pt-1">
+          <button type="button" onclick="closeResetConfirm()" class="py-2.5 px-3 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs">Batal</button>
+          <button type="button" onclick="confirmResetData()" class="py-2.5 px-3 rounded-xl bg-rose-600 text-white font-bold text-xs">Ya, Reset Data</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ============================================================== -->
+  <!-- LOGIKA APLIKASI, DATABASE 27 MODEL OEM & AUTO-KIRIM SPREADSHEET -->
+  <!-- ============================================================== -->
+  <script>
+    /**
+     * Database Referensi 27 Model Excavator OEM
+     */
+    const MODEL_DATABASE = {
+      'E6210F':      { brand: 'SDLG',    app: 'General / Quarry',             partNo: '1U3302RC',          stdMm: 250.0, limitPct: 0.40 },
+      'E6215H':      { brand: 'SDLG',    app: 'Heavy Duty / Quarry',          partNo: '1U3302RC',          stdMm: 250.0, limitPct: 0.40 },
+      'E6350H':      { brand: 'SDLG',    app: 'Mining / Overburden',          partNo: '1U3352RC',          stdMm: 280.0, limitPct: 0.40 },
+      'E6360F':      { brand: 'SDLG',    app: 'Heavy Duty Mining',            partNo: '1U3352RC',          stdMm: 280.0, limitPct: 0.40 },
+      'E6500F':      { brand: 'SDLG',    app: 'Heavy Mining / OB',            partNo: '9W8452RC',          stdMm: 320.0, limitPct: 0.40 },
+      'E6550F':      { brand: 'SDLG',    app: 'Heavy Mining / OB',            partNo: '9W8552RC',          stdMm: 345.0, limitPct: 0.40 },
+      'E6650F':      { brand: 'SDLG',    app: 'Large Mining',                 partNo: '9W8552RC',          stdMm: 365.0, limitPct: 0.40 },
+      'E6780H':      { brand: 'SDLG',    app: 'Large Mining / Rock',          partNo: '6I6602RC',          stdMm: 410.0, limitPct: 0.42 },
+      'E6920H':      { brand: 'SDLG',    app: 'Ultra-Class Mining',           partNo: '4T4702RC',          stdMm: 455.0, limitPct: 0.42 },
+      'ME105':       { brand: 'Komatsu', app: 'Mining / Mass Excavation',     partNo: 'XS85RC / XS115RC',  stdMm: 460.0, limitPct: 0.42 },
+      'ME109':       { brand: 'Komatsu', app: 'Mining / Mass Excavation',     partNo: 'XS115RC',           stdMm: 495.0, limitPct: 0.42 },
+      'PC1250SP-11R':{ brand: 'Komatsu', app: 'Mass Excavation / OB',         partNo: 'XS115RC',           stdMm: 510.0, limitPct: 0.42 },
+      'PC1250SP-8R': { brand: 'Komatsu', app: 'Mass Excavation / OB',         partNo: 'XS115RC',           stdMm: 510.0, limitPct: 0.42 },
+      'PC2000-11R':  { brand: 'Komatsu', app: 'Big Digger / Primary Loading', partNo: 'XS145RC / XS152RC', stdMm: 585.0, limitPct: 0.42 },
+      'PC2000-8':    { brand: 'Komatsu', app: 'Big Digger / Primary Loading', partNo: 'XS145RC / XS152RC', stdMm: 585.0, limitPct: 0.42 },
+      'R850LC-9':    { brand: 'Hyundai', app: 'Heavy Mining',                 partNo: '6I6602RC / V61SD',  stdMm: 425.0, limitPct: 0.42 },
+      'SE980LCW':    { brand: 'Shantui', app: 'Heavy Mining / OB',            partNo: '4T4702RC / V71SD',  stdMm: 460.0, limitPct: 0.42 },
+      'XE1250':      { brand: 'XCMG',    app: 'Mass Excavation / Mining',     partNo: 'V71SD / XS115RC',   stdMm: 510.0, limitPct: 0.42 },
+      'XE2000':      { brand: 'XCMG',    app: 'Big Digger / Primary Loading', partNo: 'V81SD / XS145RC',   stdMm: 580.0, limitPct: 0.42 },
+      'XE900D':      { brand: 'XCMG',    app: 'Mining / Overburden',          partNo: '4T4702RC / V69SD',  stdMm: 450.0, limitPct: 0.42 },
+      'ZX200-5G':    { brand: 'Hitachi', app: 'General Construction / Coal',  partNo: '4446218RC / 40RC',  stdMm: 242.0, limitPct: 0.40 },
+      'ZX210F-5G':   { brand: 'Hitachi', app: 'Forestry / General',           partNo: '4446218RC / 40RC',  stdMm: 242.0, limitPct: 0.40 },
+      'ZX350H-5G':   { brand: 'Hitachi', app: 'Heavy Duty / Mining',          partNo: '4446220HD / 50RC',  stdMm: 288.0, limitPct: 0.40 },
+      'ZX470H-5G':   { brand: 'Hitachi', app: 'Heavy Mining / Quarry',        partNo: '60RC / V51SD',      stdMm: 335.0, limitPct: 0.40 },
+      'ZX470LC-5G':  { brand: 'Hitachi', app: 'Heavy Mining / Quarry',        partNo: '60RC / V51SD',      stdMm: 335.0, limitPct: 0.40 },
+      'ZX870H-5G':   { brand: 'Hitachi', app: 'Mining / Overburden',          partNo: '85RC / V61SD',      stdMm: 435.0, limitPct: 0.42 },
+      'ZX870LCH-5G': { brand: 'Hitachi', app: 'Mining / Overburden',          partNo: '85RC / V61SD',      stdMm: 435.0, limitPct: 0.42 }
+    };
+
+    const STORAGE_KEY = 'tooth_bucket_monitor_v2';
+    const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbwrnQaP76P6FL--2UtrApKm5cBHvjpEYxKi0Mecc6nBOQJ03XtJdLkUDWPQ4LB2wpW2/exec';
+    const QUEUE_KEY = 'tooth_bucket_offline_queue_v2';
+    const SYNC_META_KEY = 'tooth_bucket_sync_meta_v2';
+
+    /**
+     * State Default Form Pengukuran
+     */
+    function getDefaultState() {
+      return {
+        kodeUnit: 'EX-1251',
+        tanggal: '2026-11-25',
+        model: 'PC1250SP-8R',
+        hmSaatIni: 12450,
+        hmPasang: 11800,
+        lokasi: 'Pit Sentuk - Overburden',
+        inspector: 'Mawardi',
+        manualOverride: false,
+        panjangBaru: 510.0,
+        limitPct: 0.42,
+        warningPct: 0.32,
+        showOptional: false,
+        teeth: [
+          { no: 1, posisi: 'Kiri Luar (LH Side)', actualMm: 315.0, pin: 'Baik',       adapter: 'Baik',       note: 'Keausan sisi luar lebih cepat' },
+          { no: 2, posisi: 'Tengah Kiri #2',      actualMm: 380.0, pin: 'Baik',       adapter: 'Baik',       note: 'Normal' },
+          { no: 3, posisi: 'Tengah #3',           actualMm: 395.0, pin: 'Baik',       adapter: 'Baik',       note: 'Normal' },
+          { no: 4, posisi: 'Tengah #4',           actualMm: 390.0, pin: 'Baik',       adapter: 'Baik',       note: 'Normal' },
+          { no: 5, posisi: 'Tengah Kanan #5',     actualMm: 345.0, pin: 'Aus Ringan', adapter: 'Baik',       note: 'Siapkan pin & retainer cadangan' },
+          { no: 6, posisi: 'Kanan Luar (RH Side)',actualMm: 290.0, pin: 'Aus Berat',  adapter: 'Aus Ringan', note: 'Melewati limit 42%, segera ganti' },
+          { no: 7, posisi: 'Opsional #7',         actualMm: null,  pin: 'Baik',       adapter: 'Baik',       note: '' },
+          { no: 8, posisi: 'Opsional #8',         actualMm: null,  pin: 'Baik',       adapter: 'Baik',       note: '' }
+        ]
+      };
+    }
+
+    let appState = loadState();
+    let gasUrl = loadGasUrl();
+    let offlineQueue = loadOfflineQueue();
+    let syncMeta = loadSyncMeta();
+    let activeTab = 'unit';
+    let editingToothIndex = 0;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.teeth && Array.isArray(parsed.teeth)) {
+            return { ...getDefaultState(), ...parsed };
+          }
+        }
+      } catch (e) {
+        console.warn('Gagal membaca localStorage:', e);
+      }
+      return getDefaultState();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        console.warn('Gagal menyimpan localStorage:', e);
+      }
+    }
+
+    function loadGasUrl() {
+      return DEFAULT_GAS_URL;
+    }
+
+    function loadOfflineQueue() {
+      try {
+        const raw = localStorage.getItem(QUEUE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed;
+        }
+      } catch (e) {
+        console.warn('Gagal membaca antrean offline:', e);
+      }
+      return [];
+    }
+
+    function saveOfflineQueue() {
+      try {
+        localStorage.setItem(QUEUE_KEY, JSON.stringify(offlineQueue));
+      } catch (e) {
+        console.warn('Gagal menyimpan antrean offline:', e);
+      }
+    }
+
+    function loadSyncMeta() {
+      try {
+        const raw = localStorage.getItem(SYNC_META_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') return parsed;
+        }
+      } catch (e) {
+        console.warn('Gagal membaca status sinkronisasi:', e);
+      }
+      return { state: 'IDLE', lastSyncAt: null, detail: '' };
+    }
+
+    function saveSyncMeta() {
+      try {
+        localStorage.setItem(SYNC_META_KEY, JSON.stringify(syncMeta));
+      } catch (e) {
+        console.warn('Gagal menyimpan status sinkronisasi:', e);
+      }
+    }
+
+    /**
+     * Format angka gaya Indonesia (koma desimal, titik ribuan)
+     */
+    function fmtNum(val, decimals = 1) {
+      if (val === null || val === undefined || isNaN(val)) return '-';
+      return Number(val).toLocaleString('id-ID', {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals
+      });
+    }
+
+    function formatTimeShort(dateObj = new Date()) {
+      return dateObj.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    /**
+     * Rumus Perhitungan Keausan per Tooth
+     */
+    function calculateToothMetrics(tooth) {
+      const hmTerpakai = Math.max(0, (Number(appState.hmSaatIni) || 0) - (Number(appState.hmPasang) || 0));
+      const panjangBaru = Number(appState.panjangBaru) || 0;
+      const limitPct = Number(appState.limitPct) || 0;
+      const warningPct = Number(appState.warningPct) || 0;
+      const panjangLimit = panjangBaru * (1 - limitPct);
+
+      const hasInput = tooth.actualMm !== null && tooth.actualMm !== '' && !isNaN(Number(tooth.actualMm));
+      if (!hasInput) {
+        return {
+          hasInput: false,
+          hmTerpakai,
+          panjangBaru,
+          panjangLimit,
+          panjangAktual: null,
+          keausanMm: null,
+          sisaDagingMm: null,
+          tingkatKeausan: null,
+          wearRate: null,
+          estSisaUmur: null,
+          status: 'BELUM DIUKUR'
+        };
+      }
+
+      const panjangAktual = Number(tooth.actualMm);
+      const keausanMm = Math.max(0, panjangBaru - panjangAktual);
+      const sisaDagingMm = panjangAktual - panjangLimit;
+      const tingkatKeausan = panjangBaru > 0 ? keausanMm / panjangBaru : 0;
+      const wearRate = hmTerpakai > 0 ? (keausanMm / hmTerpakai) * 100 : 0;
+      const estSisaUmur = sisaDagingMm <= 0 ? 0 : (wearRate > 0 ? (sisaDagingMm / wearRate) * 100 : 0);
+
+      let status = 'AMAN';
+      if (
+        tooth.pin === 'Aus Berat' ||
+        tooth.adapter === 'Aus Berat' ||
+        tooth.pin === 'Hilang/Rusak' ||
+        tooth.adapter === 'Hilang/Rusak' ||
+        tingkatKeausan >= limitPct
+      ) {
+        status = 'GANTI SEGERA';
+      } else if (tingkatKeausan >= warningPct) {
+        status = 'WARNING';
+      }
+
+      return {
+        hasInput: true,
+        hmTerpakai,
+        panjangBaru,
+        panjangLimit,
+        panjangAktual,
+        keausanMm,
+        sisaDagingMm,
+        tingkatKeausan,
+        wearRate,
+        estSisaUmur,
+        status
+      };
+    }
+
+    /**
+     * Hitung Ringkasan Keseluruhan Bucket
+     */
+    function calculateBucketSummary() {
+      const visibleCount = appState.showOptional ? 8 : 6;
+      const activeTeeth = appState.teeth.slice(0, visibleCount);
+      const measured = activeTeeth.map((t) => ({ tooth: t, m: calculateToothMetrics(t) })).filter((x) => x.m.hasInput);
+
+      let countGanti = 0;
+      let countWarn = 0;
+      let countAman = 0;
+      let sumLen = 0;
+      let sumWearPct = 0;
+      let sumRate = 0;
+      let minLife = Infinity;
+      let minLifeToothNo = null;
+
+      measured.forEach(({ tooth, m }) => {
+        if (m.status === 'GANTI SEGERA') countGanti++;
+        else if (m.status === 'WARNING') countWarn++;
+        else if (m.status === 'AMAN') countAman++;
+
+        sumLen += m.panjangAktual;
+        sumWearPct += m.tingkatKeausan;
+        sumRate += m.wearRate;
+
+        if (m.estSisaUmur < minLife) {
+          minLife = m.estSisaUmur;
+          minLifeToothNo = tooth.no;
+        }
+      });
+
+      const n = measured.length;
+      return {
+        visibleCount,
+        measuredCount: n,
+        countGanti,
+        countWarn,
+        countAman,
+        avgLen: n > 0 ? sumLen / n : 0,
+        avgWearPct: n > 0 ? sumWearPct / n : 0,
+        avgRate: n > 0 ? sumRate / n : 0,
+        minLife: n > 0 ? minLife : 0,
+        minLifeToothNo
+      };
+    }
+
+    /**
+     * Bentuk Payload Terstruktur untuk Spreadsheet PIC (REKAP_HEADER & DETAIL_TOOTH)
+     */
+    function buildSpreadsheetPayload() {
+      const ref = MODEL_DATABASE[appState.model] || MODEL_DATABASE['PC1250SP-8R'];
+      const hmTerpakai = Math.max(0, (Number(appState.hmSaatIni) || 0) - (Number(appState.hmPasang) || 0));
+      const summary = calculateBucketSummary();
+      const visibleCount = appState.showOptional ? 8 : 6;
+
+      const teeth = appState.teeth.slice(0, visibleCount).map((t) => {
+        const m = calculateToothMetrics(t);
+        return {
+          no: t.no,
+          posisi: t.posisi,
+          stdMm: Number(m.panjangBaru.toFixed(1)),
+          limitMm: Number(m.panjangLimit.toFixed(1)),
+          aktualMm: m.hasInput ? Number(m.panjangAktual.toFixed(1)) : '',
+          keausanMm: m.hasInput ? Number(m.keausanMm.toFixed(1)) : '',
+          sisaMm: m.hasInput ? Number(m.sisaDagingMm.toFixed(1)) : '',
+          wornPct: m.hasInput ? Number((m.tingkatKeausan * 100).toFixed(2)) : '',
+          wearRate: m.hasInput ? Number(m.wearRate.toFixed(2)) : '',
+          estRemHm: m.hasInput ? Math.round(m.estSisaUmur) : '',
+          pinRetainer: t.pin,
+          adapter: t.adapter,
+          status: m.status,
+          catatan: t.note || ''
+        };
+      });
+
+      return {
+        clientTimestamp: new Date().toISOString(),
+        source: 'tooth-bucket-monitor-web',
+        unit: {
+          kodeUnit: (appState.kodeUnit || '').trim(),
+          model: appState.model,
+          brand: ref.brand,
+          tanggal: appState.tanggal,
+          lokasi: (appState.lokasi || '').trim(),
+          hmSekarang: Number(appState.hmSaatIni) || 0,
+          hmPasang: Number(appState.hmPasang) || 0,
+          hmTerpakai,
+          partNo: ref.partNo,
+          stdMm: Number(appState.panjangBaru) || 0,
+          limitPct: Number(((Number(appState.limitPct) || 0) * 100).toFixed(1)),
+          inspector: (appState.inspector || '').trim()
+        },
+        summary: {
+          avgActMm: Number(summary.avgLen.toFixed(2)),
+          avgWornPct: Number((summary.avgWearPct * 100).toFixed(2)),
+          avgWearRate: Number(summary.avgRate.toFixed(2)),
+          minRemHm: summary.measuredCount > 0 ? Math.round(summary.minLife) : 0,
+          criticalToothNo: summary.minLifeToothNo,
+          countGanti: summary.countGanti,
+          countWarn: summary.countWarn,
+          countAman: summary.countAman
+        },
+        teeth
+      };
+    }
+
+    /**
+     * Sinkronisasi nilai input form dari appState
+     */
+    function syncInputsFromState() {
+      document.getElementById('inp-kode-unit').value = appState.kodeUnit;
+      document.getElementById('inp-tanggal').value = appState.tanggal;
+      document.getElementById('inp-model').value = appState.model;
+      document.getElementById('inp-hm-now').value = appState.hmSaatIni;
+      document.getElementById('inp-hm-install').value = appState.hmPasang;
+      document.getElementById('inp-lokasi').value = appState.lokasi;
+      document.getElementById('inp-inspector').value = appState.inspector;
+      document.getElementById('chk-manual-override').checked = appState.manualOverride;
+      document.getElementById('chk-show-optional').checked = appState.showOptional;
+    }
+
+    /**
+     * Inisialisasi Dropdown 27 Model & Event Listener
+     */
+    function initApp() {
+      const modelSelect = document.getElementById('inp-model');
+      if (modelSelect.options.length === 0) {
+        Object.keys(MODEL_DATABASE).forEach((code) => {
+          const item = MODEL_DATABASE[code];
+          const opt = document.createElement('option');
+          opt.value = code;
+          opt.textContent = `${code} — ${item.brand} (${fmtNum(item.stdMm, 0)} mm)`;
+          modelSelect.appendChild(opt);
+        });
+      }
+
+      syncInputsFromState();
+
+      if (!initApp._bound) {
+        initApp._bound = true;
+
+        document.getElementById('inp-kode-unit').addEventListener('input', (e) => {
+          appState.kodeUnit = e.target.value;
+          saveState();
+          renderAll();
+        });
+        document.getElementById('inp-tanggal').addEventListener('change', (e) => {
+          appState.tanggal = e.target.value;
+          saveState();
+          renderAll();
+        });
+        document.getElementById('inp-model').addEventListener('change', (e) => {
+          appState.model = e.target.value;
+          if (!appState.manualOverride) {
+            applyModelDefaults(appState.model);
+          }
+          saveState();
+          renderAll();
+          showToast(`Model diubah ke ${appState.model}`);
+        });
+        document.getElementById('inp-hm-now').addEventListener('input', (e) => {
+          appState.hmSaatIni = Number(e.target.value) || 0;
+          saveState();
+          renderAll();
+        });
+        document.getElementById('inp-hm-install').addEventListener('input', (e) => {
+          appState.hmPasang = Number(e.target.value) || 0;
+          saveState();
+          renderAll();
+        });
+        document.getElementById('inp-lokasi').addEventListener('input', (e) => {
+          appState.lokasi = e.target.value;
+          saveState();
+          renderAll();
+        });
+        document.getElementById('inp-inspector').addEventListener('input', (e) => {
+          appState.inspector = e.target.value;
+          saveState();
+          renderAll();
+        });
+
+        document.getElementById('chk-manual-override').addEventListener('change', (e) => {
+          appState.manualOverride = e.target.checked;
+          if (!appState.manualOverride) {
+            applyModelDefaults(appState.model);
+            showToast('Parameter kembali ke standar OEM');
+          } else {
+            showToast('Mode edit parameter standar aktif');
+          }
+          saveState();
+          renderAll();
+        });
+
+        document.getElementById('inp-std-length').addEventListener('input', (e) => {
+          appState.panjangBaru = Math.max(1, Number(e.target.value) || 0);
+          saveState();
+          renderAll();
+        });
+        document.getElementById('inp-limit-pct').addEventListener('input', (e) => {
+          const val = Math.min(95, Math.max(5, Number(e.target.value) || 0));
+          appState.limitPct = val / 100;
+          saveState();
+          renderAll();
+        });
+        document.getElementById('inp-warn-pct').addEventListener('input', (e) => {
+          const val = Math.min(90, Math.max(1, Number(e.target.value) || 0));
+          appState.warningPct = val / 100;
+          saveState();
+          renderAll();
+        });
+
+        document.getElementById('chk-show-optional').addEventListener('change', (e) => {
+          appState.showOptional = e.target.checked;
+          saveState();
+          renderAll();
+        });
+
+        ['modal-actual-mm', 'modal-pin', 'modal-adapter'].forEach((id) => {
+          document.getElementById(id).addEventListener('input', updateModalLivePreview);
+          document.getElementById(id).addEventListener('change', updateModalLivePreview);
+        });
+
+        window.addEventListener('online', () => {
+          if (offlineQueue.length > 0) {
+            flushOfflineQueue(false);
+          }
+        });
+
+        window.addEventListener('resize', () => {
+          if (activeTab === 'rekap') {
+            drawWearChart();
+          }
+        });
+      }
+
+      renderAll();
+
+      if (navigator.onLine && offlineQueue.length > 0) {
+        flushOfflineQueue(false);
+      }
+    }
+
+    function applyModelDefaults(modelCode) {
+      const ref = MODEL_DATABASE[modelCode] || MODEL_DATABASE['PC1250SP-8R'];
+      appState.panjangBaru = ref.stdMm;
+      appState.limitPct = ref.limitPct;
+      appState.warningPct = Math.max(0.10, Number((ref.limitPct - 0.10).toFixed(2)));
+    }
+
+    /**
+     * Render seluruh tampilan berdasarkan state terkini
+     */
+    function renderAll() {
+      const ref = MODEL_DATABASE[appState.model] || MODEL_DATABASE['PC1250SP-8R'];
+      const hmTerpakai = Math.max(0, (Number(appState.hmSaatIni) || 0) - (Number(appState.hmPasang) || 0));
+      const limitMm = (Number(appState.panjangBaru) || 0) * (1 - (Number(appState.limitPct) || 0));
+      const summary = calculateBucketSummary();
+
+      document.getElementById('header-subtitle').textContent =
+        `${appState.kodeUnit || 'UNIT'} • ${appState.model} • ${fmtNum(hmTerpakai, 0)} HM`;
+
+      const headerBadgeArea = document.getElementById('header-badge-area');
+      if (summary.countGanti > 0) {
+        headerBadgeArea.innerHTML = `<span class="bg-rose-500 text-white text-[11px] font-extrabold px-2.5 py-1 rounded-full shadow-xs">${summary.countGanti} GANTI</span>`;
+      } else if (summary.countWarn > 0) {
+        headerBadgeArea.innerHTML = `<span class="bg-amber-400 text-slate-900 text-[11px] font-extrabold px-2.5 py-1 rounded-full shadow-xs">${summary.countWarn} WARN</span>`;
+      } else {
+        headerBadgeArea.innerHTML = `<span class="bg-emerald-500 text-white text-[11px] font-extrabold px-2.5 py-1 rounded-full shadow-xs">AMAN</span>`;
+      }
+
+      document.getElementById('summary-active-count').textContent = `${summary.visibleCount} Tooth Aktif`;
+      document.getElementById('count-ganti').textContent = summary.countGanti;
+      document.getElementById('count-warn').textContent = summary.countWarn;
+      document.getElementById('count-aman').textContent = summary.countAman;
+      document.getElementById('summary-avg-wear').textContent = `${fmtNum(summary.avgWearPct * 100, 1)}%`;
+      document.getElementById('summary-min-hm').textContent = `${fmtNum(summary.minLife, 0)} HM`;
+
+      document.getElementById('model-meta-info').textContent = `${ref.brand} • ${ref.app}`;
+      document.getElementById('disp-part-no').textContent = ref.partNo;
+      document.getElementById('disp-hm-used').textContent = `${fmtNum(hmTerpakai, 0)} HM`;
+      document.getElementById('disp-limit-mm').textContent = `${fmtNum(limitMm, 1)} mm`;
+
+      const stdInput = document.getElementById('inp-std-length');
+      const limitInput = document.getElementById('inp-limit-pct');
+      const warnInput = document.getElementById('inp-warn-pct');
+
+      stdInput.disabled = !appState.manualOverride;
+      limitInput.disabled = !appState.manualOverride;
+      warnInput.disabled = !appState.manualOverride;
+
+      if (document.activeElement !== stdInput) stdInput.value = appState.panjangBaru;
+      if (document.activeElement !== limitInput) limitInput.value = Math.round(appState.limitPct * 100);
+      if (document.activeElement !== warnInput) warnInput.value = Math.round(appState.warningPct * 100);
+
+      document.getElementById('mini-std-mm').textContent = `${fmtNum(appState.panjangBaru, 1)} mm`;
+      document.getElementById('mini-limit-mm').textContent = `${fmtNum(limitMm, 1)} mm`;
+      renderToothCards();
+
+      document.getElementById('chart-limit-tag').textContent = `Limit ${Math.round(appState.limitPct * 100)}%`;
+      document.getElementById('recap-avg-len').textContent = `${fmtNum(summary.avgLen, 1)} mm`;
+      document.getElementById('recap-avg-wear').textContent = `${fmtNum(summary.avgWearPct * 100, 1)}%`;
+      document.getElementById('recap-avg-rate').textContent = `${fmtNum(summary.avgRate, 2)} mm/100HM`;
+      document.getElementById('recap-min-life').textContent =
+        summary.minLifeToothNo ? `${fmtNum(summary.minLife, 0)} HM (#${summary.minLifeToothNo})` : '-';
+
+      document.getElementById('wa-preview-text').textContent = generateWhatsAppText();
+      renderSpreadsheetStatusUI();
+
+      if (activeTab === 'rekap') {
+        drawWearChart();
+      }
+    }
+
+    function renderSpreadsheetStatusUI() {
+      const detail = document.getElementById('sheet-status-detail');
+      const retryBtn = document.getElementById('btn-retry-queue');
+      if (!detail || !retryBtn) return;
+
+      if (offlineQueue.length > 0) {
+        detail.textContent = syncMeta.detail || `${offlineQueue.length} laporan menunggu jaringan untuk dikirim.`;
+        retryBtn.classList.remove('hidden');
+        return;
+      }
+
+      retryBtn.classList.add('hidden');
+
+      if (syncMeta.state === 'SENT') {
+        detail.textContent = syncMeta.detail || 'Data tercatat ke REKAP_HEADER & DETAIL_TOOTH.';
+      } else {
+        detail.textContent = 'Kirim otomatis ke Spreadsheet PIC aktif saat klik SAVE & Salin Laporan WA.';
+      }
+    }
+
+    function updateSaveBanner(titleText, sheetMsg, tone = 'success') {
+      const banner = document.getElementById('save-action-banner');
+      const titleEl = document.getElementById('save-action-title');
+      const msgEl = document.getElementById('save-action-sheet-msg');
+      if (!banner || !titleEl || !msgEl) return;
+
+      banner.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-200', 'bg-amber-50', 'border-amber-200');
+      if (tone === 'queued') {
+        banner.classList.add('bg-amber-50', 'border-amber-200');
+      } else {
+        banner.classList.add('bg-emerald-50', 'border-emerald-200');
+      }
+
+      titleEl.textContent = titleText;
+      msgEl.textContent = sheetMsg;
+    }
+
+    /**
+     * Render Daftar Kartu Tooth (#1 - #6 atau #8)
+     */
+    function renderToothCards() {
+      const container = document.getElementById('tooth-cards-container');
+      const visibleCount = appState.showOptional ? 8 : 6;
+      const list = appState.teeth.slice(0, visibleCount);
+
+      container.innerHTML = list.map((tooth, idx) => {
+        const m = calculateToothMetrics(tooth);
+
+        let badgeClass = 'bg-slate-100 text-slate-600 border-slate-200';
+        let cardBorderClass = 'border-slate-200';
+        let barColor = 'bg-slate-300';
+
+        if (m.status === 'GANTI SEGERA') {
+          badgeClass = 'bg-rose-100 text-rose-800 border-rose-300';
+          cardBorderClass = 'border-rose-300';
+          barColor = 'bg-rose-600';
+        } else if (m.status === 'WARNING') {
+          badgeClass = 'bg-amber-100 text-amber-800 border-amber-300';
+          cardBorderClass = 'border-amber-300';
+          barColor = 'bg-amber-500';
+        } else if (m.status === 'AMAN') {
+          badgeClass = 'bg-emerald-100 text-emerald-800 border-emerald-300';
+          cardBorderClass = 'border-slate-200';
+          barColor = 'bg-emerald-500';
+        }
+
+        const wearPctDisplay = m.hasInput ? `${fmtNum(m.tingkatKeausan * 100, 1)}%` : '-';
+        const progressWidth = m.hasInput ? Math.min(100, Math.max(0, m.tingkatKeausan * 100)) : 0;
+        const sisaDagingText = m.hasInput
+          ? `${m.sisaDagingMm < 0 ? '' : '+'}${fmtNum(m.sisaDagingMm, 1)} mm`
+          : '-';
+        const sisaColor = m.hasInput && m.sisaDagingMm <= 0 ? 'text-rose-700 font-extrabold' : 'text-slate-800 font-bold';
+
+        const extraWarning =
+          tooth.pin !== 'Baik' || tooth.adapter !== 'Baik'
+            ? `<span class="text-[11px] font-semibold text-amber-800 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200">Pin: ${tooth.pin} • Adapter: ${tooth.adapter}</span>`
+            : '';
+
+        return `
+          <div onclick="openToothModal(${idx})" class="bg-white rounded-2xl p-3.5 shadow-xs border ${cardBorderClass} active:scale-[0.99] transition cursor-pointer">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-1.5">
+                  <span class="text-xs font-extrabold bg-navy-800 text-white px-2 py-0.5 rounded-lg">#${tooth.no}</span>
+                  <h3 class="text-sm font-extrabold text-slate-900">${tooth.posisi}</h3>
+                </div>
+                <p class="text-xs text-slate-500 mt-1">
+                  Aktual: <strong class="text-slate-900">${m.hasInput ? fmtNum(m.panjangAktual, 1) + ' mm' : 'Ketuk untuk isi'}</strong>
+                  ${m.hasInput ? `• Aus: <strong class="text-slate-700">${fmtNum(m.keausanMm, 1)} mm</strong>` : ''}
+                </p>
+              </div>
+              <span class="text-[11px] font-extrabold px-2.5 py-1 rounded-full border ${badgeClass} shrink-0">
+                ${m.status}
+              </span>
+            </div>
+
+            <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden mt-2.5">
+              <div class="h-full ${barColor} rounded-full transition-all duration-300" style="width: ${progressWidth}%"></div>
+            </div>
+
+            <div class="grid grid-cols-4 gap-1.5 mt-2.5 pt-2 border-t border-slate-100 text-[11px]">
+              <div>
+                <span class="text-slate-400 block">Aus (%)</span>
+                <strong class="text-slate-800">${wearPctDisplay}</strong>
+              </div>
+              <div>
+                <span class="text-slate-400 block">Sisa Daging</span>
+                <span class="${sisaColor}">${sisaDagingText}</span>
+              </div>
+              <div>
+                <span class="text-slate-400 block">Wear Rate</span>
+                <strong class="text-slate-800">${m.hasInput ? fmtNum(m.wearRate, 1) : '-'}</strong>
+              </div>
+              <div class="text-right">
+                <span class="text-slate-400 block">Est. Sisa</span>
+                <strong class="text-navy-800">${m.hasInput ? fmtNum(m.estSisaUmur, 0) + ' HM' : '-'}</strong>
+              </div>
+            </div>
+
+            ${
+              extraWarning || tooth.note
+                ? `<div class="mt-2 pt-1.5 border-t border-dashed border-slate-100 flex flex-wrap items-center justify-between gap-1">
+                     ${extraWarning}
+                     ${tooth.note ? `<span class="text-[11px] text-slate-500 italic truncate max-w-full">${tooth.note}</span>` : ''}
+                   </div>`
+                : ''
+            }
+          </div>
+        `;
+      }).join('');
+    }
+
+    /**
+     * Navigasi 3 Tab Bawah
+     */
+    function switchTab(tabName) {
+      activeTab = tabName;
+      ['unit', 'input', 'rekap'].forEach((t) => {
+        const viewEl = document.getElementById(`view-${t}`);
+        const btnEl = document.getElementById(`nav-btn-${t}`);
+        if (t === tabName) {
+          viewEl.classList.remove('hidden');
+          btnEl.classList.remove('text-slate-400', 'font-semibold', 'border-transparent');
+          btnEl.classList.add('text-navy-800', 'font-bold', 'border-navy-800');
+        } else {
+          viewEl.classList.add('hidden');
+          btnEl.classList.remove('text-navy-800', 'font-bold', 'border-navy-800');
+          btnEl.classList.add('text-slate-400', 'font-semibold', 'border-transparent');
+        }
+      });
+
+      if (tabName === 'rekap') {
+        requestAnimationFrame(() => drawWearChart());
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    /**
+     * Modal Quick Input Editor per Tooth
+     */
+    function openToothModal(index) {
+      editingToothIndex = index;
+      const tooth = appState.teeth[index];
+      const visibleCount = appState.showOptional ? 8 : 6;
+      const limitMm = (Number(appState.panjangBaru) || 0) * (1 - (Number(appState.limitPct) || 0));
+
+      document.getElementById('modal-tooth-title').textContent = `TOOTH #${tooth.no} — ${tooth.posisi}`;
+      document.getElementById('modal-ref-range').textContent = `Std: ${fmtNum(appState.panjangBaru, 1)} | Min: ${fmtNum(limitMm, 1)} mm`;
+
+      const actualInput = document.getElementById('modal-actual-mm');
+      actualInput.value = tooth.actualMm !== null && tooth.actualMm !== '' ? tooth.actualMm : '';
+      document.getElementById('modal-pin').value = tooth.pin || 'Baik';
+      document.getElementById('modal-adapter').value = tooth.adapter || 'Baik';
+      document.getElementById('modal-note').value = tooth.note || '';
+
+      const nextBtn = document.getElementById('btn-save-next');
+      if (index + 1 < visibleCount) {
+        nextBtn.textContent = `SIMPAN & LANJUT TOOTH #${index + 2} →`;
+      } else {
+        nextBtn.textContent = 'SIMPAN & LIHAT GRAFIK REKAP ✓';
+      }
+
+      updateModalLivePreview();
+      document.getElementById('tooth-modal').classList.remove('hidden');
+      setTimeout(() => actualInput.focus(), 80);
+    }
+
+    function closeToothModal() {
+      document.getElementById('tooth-modal').classList.add('hidden');
+    }
+
+    function updateModalLivePreview() {
+      const rawVal = document.getElementById('modal-actual-mm').value;
+      const tempTooth = {
+        ...appState.teeth[editingToothIndex],
+        actualMm: rawVal === '' ? null : Number(rawVal),
+        pin: document.getElementById('modal-pin').value,
+        adapter: document.getElementById('modal-adapter').value
+      };
+
+      const m = calculateToothMetrics(tempTooth);
+      const box = document.getElementById('modal-live-box');
+      const badge = document.getElementById('modal-live-badge');
+      const wearEl = document.getElementById('modal-live-wear');
+      const remEl = document.getElementById('modal-live-rem');
+
+      badge.textContent = m.status;
+      box.className = 'rounded-2xl p-3.5 border-2 space-y-2 transition-colors';
+      badge.className = 'text-xs font-extrabold px-2.5 py-0.5 rounded-full';
+
+      if (m.status === 'GANTI SEGERA') {
+        box.classList.add('border-rose-300', 'bg-rose-50');
+        badge.classList.add('bg-rose-200', 'text-rose-900');
+      } else if (m.status === 'WARNING') {
+        box.classList.add('border-amber-300', 'bg-amber-50');
+        badge.classList.add('bg-amber-200', 'text-amber-900');
+      } else if (m.status === 'AMAN') {
+        box.classList.add('border-emerald-300', 'bg-emerald-50');
+        badge.classList.add('bg-emerald-200', 'text-emerald-900');
+      } else {
+        box.classList.add('border-slate-200', 'bg-slate-50');
+        badge.classList.add('bg-slate-200', 'text-slate-700');
+      }
+
+      if (m.hasInput) {
+        wearEl.textContent = `${fmtNum(m.keausanMm, 1)} mm (${fmtNum(m.tingkatKeausan * 100, 1)}%)`;
+        remEl.textContent = `${fmtNum(m.sisaDagingMm, 1)} mm • ${fmtNum(m.estSisaUmur, 0)} HM`;
+      } else {
+        wearEl.textContent = '-';
+        remEl.textContent = '-';
+      }
+    }
+
+    function commitModalToState() {
+      const rawVal = document.getElementById('modal-actual-mm').value;
+      const tooth = appState.teeth[editingToothIndex];
+      tooth.actualMm = rawVal === '' ? null : Number(rawVal);
+      tooth.pin = document.getElementById('modal-pin').value;
+      tooth.adapter = document.getElementById('modal-adapter').value;
+      tooth.note = document.getElementById('modal-note').value.trim();
+      saveState();
+      renderAll();
+    }
+
+    function saveAndNextTooth() {
+      commitModalToState();
+      const visibleCount = appState.showOptional ? 8 : 6;
+      if (editingToothIndex + 1 < visibleCount) {
+        openToothModal(editingToothIndex + 1);
+      } else {
+        closeToothModal();
+        switchTab('rekap');
+        showToast('Semua pengukuran tooth tersimpan');
+      }
+    }
+
+    function saveAndCloseModal() {
+      commitModalToState();
+      closeToothModal();
+      showToast(`Tooth #${editingToothIndex + 1} disimpan`);
+    }
+
+    /**
+     * Gambar Grafik Batang Responsif (HTML5 Canvas)
+     */
+    function drawWearChart() {
+      const canvas = document.getElementById('wear-chart-canvas');
+      if (!canvas) return;
+      const parent = canvas.parentElement;
+      const dpr = window.devicePixelRatio || 1;
+      const cssWidth = parent.clientWidth || 340;
+      const cssHeight = 230;
+
+      canvas.width = cssWidth * dpr;
+      canvas.height = cssHeight * dpr;
+      canvas.style.width = cssWidth + 'px';
+      canvas.style.height = cssHeight + 'px';
+
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, cssWidth, cssHeight);
+
+      const visibleCount = appState.showOptional ? 8 : 6;
+      const items = appState.teeth.slice(0, visibleCount).map((t) => ({
+        tooth: t,
+        m: calculateToothMetrics(t)
+      }));
+
+      const padLeft = 36;
+      const padRight = 14;
+      const padTop = 24;
+      const padBottom = 34;
+      const chartW = cssWidth - padLeft - padRight;
+      const chartH = cssHeight - padTop - padBottom;
+
+      const limitPctVal = (Number(appState.limitPct) || 0.42) * 100;
+      const maxPctData = Math.max(limitPctVal + 10, ...items.map((x) => (x.m.hasInput ? x.m.tingkatKeausan * 100 : 0)));
+      const yMax = Math.ceil(maxPctData / 10) * 10;
+
+      ctx.font = '600 10px Inter, sans-serif';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      const steps = 4;
+      for (let i = 0; i <= steps; i++) {
+        const val = (yMax / steps) * i;
+        const y = padTop + chartH - (val / yMax) * chartH;
+
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(padLeft, y);
+        ctx.lineTo(cssWidth - padRight, y);
+        ctx.stroke();
+
+        ctx.fillStyle = '#64748b';
+        ctx.fillText(`${Math.round(val)}%`, padLeft - 6, y);
+      }
+
+      const slotW = chartW / items.length;
+      const barW = Math.min(34, slotW * 0.56);
+
+      items.forEach(({ tooth, m }, idx) => {
+        const centerX = padLeft + slotW * idx + slotW / 2;
+        const x = centerX - barW / 2;
+        const pct = m.hasInput ? m.tingkatKeausan * 100 : 0;
+        const barH = (pct / yMax) * chartH;
+        const y = padTop + chartH - barH;
+
+        let fill = '#cbd5e1';
+        if (m.status === 'GANTI SEGERA') fill = '#e11d48';
+        else if (m.status === 'WARNING') fill = '#f59e0b';
+        else if (m.status === 'AMAN') fill = '#10b981';
+
+        if (barH > 0) {
+          const r = Math.min(6, barW / 2, barH);
+          ctx.fillStyle = fill;
+          ctx.beginPath();
+          ctx.moveTo(x, padTop + chartH);
+          ctx.lineTo(x, y + r);
+          ctx.quadraticCurveTo(x, y, x + r, y);
+          ctx.lineTo(x + barW - r, y);
+          ctx.quadraticCurveTo(x + barW, y, x + barW, y + r);
+          ctx.lineTo(x + barW, padTop + chartH);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        ctx.fillStyle = '#1e293b';
+        ctx.font = '700 10px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+        ctx.fillText(m.hasInput ? `${fmtNum(pct, 1)}%` : '-', centerX, Math.max(padTop - 2, y - 4));
+
+        ctx.fillStyle = '#475569';
+        ctx.font = '700 10px Inter, sans-serif';
+        ctx.textBaseline = 'top';
+        const subLabel = idx === 0 ? 'LH' : idx === items.length - 1 ? 'RH' : '';
+        ctx.fillText(`#${tooth.no}`, centerX, padTop + chartH + 6);
+        if (subLabel) {
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = '600 9px Inter, sans-serif';
+          ctx.fillText(subLabel, centerX, padTop + chartH + 18);
+        }
+      });
+
+      const limitY = padTop + chartH - (limitPctVal / yMax) * chartH;
+      ctx.save();
+      ctx.strokeStyle = '#be123c';
+      ctx.lineWidth = 1.75;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      ctx.moveTo(padLeft, limitY);
+      ctx.lineTo(cssWidth - padRight, limitY);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    /**
+     * Format Rekap Teks WhatsApp & Kirim Otomatis ke Google Sheets
+     */
+    function generateWhatsAppText() {
+      const ref = MODEL_DATABASE[appState.model] || MODEL_DATABASE['PC1250SP-8R'];
+      const hmTerpakai = Math.max(0, (Number(appState.hmSaatIni) || 0) - (Number(appState.hmPasang) || 0));
+      const summary = calculateBucketSummary();
+      const visibleCount = appState.showOptional ? 8 : 6;
+
+      const lines = [
+        `*LAPORAN INSPEKSI TOOTH BUCKET*`,
+        `Unit: *${appState.kodeUnit}* (${appState.model})`,
+        `Tanggal: ${appState.tanggal} | Lokasi: ${appState.lokasi}`,
+        `HM Unit: ${fmtNum(appState.hmSaatIni, 0)} | HM Pasang: ${fmtNum(appState.hmPasang, 0)} (*${fmtNum(hmTerpakai, 0)} HM*)`,
+        `Part: ${ref.partNo} | Std: ${fmtNum(appState.panjangBaru, 1)} mm | Limit: ${Math.round(appState.limitPct * 100)}%`,
+        `Inspector: ${appState.inspector}`,
+        `--------------------------------`,
+        `*HASIL PENGUKURAN (Kiri → Kanan):*`
+      ];
+
+      appState.teeth.slice(0, visibleCount).forEach((t) => {
+        const m = calculateToothMetrics(t);
+        if (!m.hasInput) {
+          lines.push(`#${t.no} ${t.posisi}: Belum diukur`);
+        } else {
+          const icon = m.status === 'GANTI SEGERA' ? '🔴' : m.status === 'WARNING' ? '🟡' : '🟢';
+          lines.push(
+            `${icon} *#${t.no}* (${t.posisi}): ${fmtNum(m.panjangAktual, 1)} mm | Aus ${fmtNum(m.tingkatKeausan * 100, 1)}% | Sisa ${fmtNum(m.estSisaUmur, 0)} HM → *${m.status}*`
+          );
+        }
+      });
+
+      lines.push(`--------------------------------`);
+      lines.push(
+        `*RINGKASAN:* ${summary.countGanti} Ganti Segera, ${summary.countWarn} Warning, ${summary.countAman} Aman (Avg Aus: ${fmtNum(summary.avgWearPct * 100, 1)}%)`
+      );
+
+      return lines.join('\n');
+    }
+
+    function copyWhatsAppReport() {
+      const text = generateWhatsAppText();
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+      } catch (err) {
+        console.warn('Gagal menyalin ke clipboard:', err);
+      }
+      document.body.removeChild(ta);
+    }
+
+    async function postPayloadToSheet(payload) {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 12000);
+      try {
+        await fetch(gasUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload),
+          signal: controller.signal
+        });
+      } finally {
+        clearTimeout(timeoutId);
+      }
+    }
+
+    function enqueuePayload(payload) {
+      const itemId = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      offlineQueue.push({ id: itemId, queuedAt: new Date().toISOString(), payload });
+      saveOfflineQueue();
+    }
+
+    async function flushOfflineQueue(showFeedback = false) {
+      if (offlineQueue.length === 0) return;
+
+      if (!navigator.onLine) {
+        syncMeta = {
+          state: 'QUEUED',
+          lastSyncAt: syncMeta.lastSyncAt,
+          detail: `${offlineQueue.length} laporan tersimpan di antrean (menunggu sinyal).`
+        };
+        saveSyncMeta();
+        renderSpreadsheetStatusUI();
+        if (showFeedback) {
+          showToast('Sinyal belum tersedia, data tetap aman di antrean');
+        }
+        return;
+      }
+
+      const remaining = [];
+      let sentCount = 0;
+
+      for (const item of offlineQueue) {
+        try {
+          await postPayloadToSheet(item.payload);
+          sentCount++;
+        } catch (err) {
+          remaining.push(item);
+        }
+      }
+
+      offlineQueue = remaining;
+      saveOfflineQueue();
+
+      if (remaining.length === 0) {
+        const nowStr = formatTimeShort();
+        syncMeta = {
+          state: 'SENT',
+          lastSyncAt: new Date().toISOString(),
+          detail: `Terkirim ke Spreadsheet (${nowStr}) • ${sentCount} laporan`
+        };
+        saveSyncMeta();
+        if (showFeedback) {
+          updateSaveBanner(
+            'Laporan tersimpan dan tersalin',
+            `Terkirim ke Spreadsheet PIC (${nowStr}).`
+          );
+          showToast('Laporan tersimpan dan tersalin');
+        }
+      } else {
+        syncMeta = {
+          state: 'QUEUED',
+          lastSyncAt: syncMeta.lastSyncAt,
+          detail: `${remaining.length} laporan masih menunggu jaringan.`
+        };
+        saveSyncMeta();
+        if (showFeedback) {
+          showToast('Sebagian antrean belum terkirim, akan dicoba lagi');
+        }
+      }
+
+      renderSpreadsheetStatusUI();
+    }
+
+    async function saveAndCopyWaReport() {
+      const btn = document.getElementById('btn-save-copy-wa');
+      if (btn) btn.disabled = true;
+
+      try {
+        saveState();
+        copyWhatsAppReport();
+
+        const payload = buildSpreadsheetPayload();
+        const unitLabel = appState.kodeUnit || 'Unit';
+
+        if (!navigator.onLine) {
+          enqueuePayload(payload);
+          const msg = `Data unit ${unitLabel} masuk antrean (${offlineQueue.length} pending), auto-kirim saat sinyal OK.`;
+          syncMeta = { state: 'QUEUED', lastSyncAt: syncMeta.lastSyncAt, detail: msg };
+          saveSyncMeta();
+          updateSaveBanner('Laporan tersimpan dan tersalin', msg, 'queued');
+          showToast('Laporan tersimpan dan tersalin');
+          renderSpreadsheetStatusUI();
+          return;
+        }
+
+        try {
+          await postPayloadToSheet(payload);
+          const nowStr = formatTimeShort();
+          const msg = `Terkirim ke Spreadsheet PIC (${nowStr}) • Unit ${unitLabel}.`;
+          syncMeta = { state: 'SENT', lastSyncAt: new Date().toISOString(), detail: msg };
+          saveSyncMeta();
+          updateSaveBanner('Laporan tersimpan dan tersalin', msg, 'success');
+          showToast('Laporan tersimpan dan tersalin');
+
+          if (offlineQueue.length > 0) {
+            await flushOfflineQueue(false);
+          }
+        } catch (err) {
+          enqueuePayload(payload);
+          const msg = `Koneksi terganggu, data unit ${unitLabel} disimpan di antrean & auto-kirim saat jaringan OK.`;
+          syncMeta = { state: 'QUEUED', lastSyncAt: syncMeta.lastSyncAt, detail: msg };
+          saveSyncMeta();
+          updateSaveBanner('Laporan tersimpan dan tersalin', msg, 'queued');
+          showToast('Laporan tersimpan dan tersalin');
+        }
+
+        renderSpreadsheetStatusUI();
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    /**
+     * Modal Konfirmasi Reset & Toast Notification
+     */
+    function openResetConfirm() {
+      const modal = document.getElementById('reset-modal');
+      if (modal) modal.classList.remove('hidden');
+    }
+
+    function closeResetConfirm() {
+      const modal = document.getElementById('reset-modal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function confirmResetData() {
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch (err) {
+        console.warn('Gagal menghapus penyimpanan lokal:', err);
+      }
+      appState = getDefaultState();
+      saveState();
+      closeResetConfirm();
+      syncInputsFromState();
+      renderAll();
+      showToast('Data dikembalikan ke contoh awal');
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const box = document.getElementById('toast-box');
+      const content = document.getElementById('toast-content');
+      content.textContent = msg;
+      box.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        box.classList.add('hidden');
+      }, 2600);
+    }
+
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
