@@ -219,17 +219,17 @@
                 <span class="text-[10px] font-semibold text-slate-400">mm</span>
               </div>
             </div>
-            <div class="bg-white rounded-xl p-2.5 border border-slate-200">
+            <div class="bg-white rounded-xl p-2.5 border border-slate-200 bg-slate-50/70">
               <label for="inp-limit-pct" class="block text-[11px] font-semibold text-slate-500">Batas Limit</label>
               <div class="flex items-baseline gap-1 mt-1">
-                <input id="inp-limit-pct" type="number" inputmode="decimal" step="1" max="90" min="10" disabled class="w-full text-sm font-extrabold text-rose-700 bg-transparent disabled:text-rose-700 enabled:border-b enabled:border-navy-800 focus:outline-none" />
+                <input id="inp-limit-pct" type="number" inputmode="decimal" step="1" max="90" min="10" disabled readonly class="w-full text-sm font-extrabold text-rose-700 bg-transparent cursor-not-allowed focus:outline-none" />
                 <span class="text-[10px] font-semibold text-slate-400">%</span>
               </div>
             </div>
-            <div class="bg-white rounded-xl p-2.5 border border-slate-200">
+            <div class="bg-white rounded-xl p-2.5 border border-slate-200 bg-slate-50/70">
               <label for="inp-warn-pct" class="block text-[11px] font-semibold text-slate-500">Warning</label>
               <div class="flex items-baseline gap-1 mt-1">
-                <input id="inp-warn-pct" type="number" inputmode="decimal" step="1" max="85" min="5" disabled class="w-full text-sm font-extrabold text-amber-700 bg-transparent disabled:text-amber-700 enabled:border-b enabled:border-navy-800 focus:outline-none" />
+                <input id="inp-warn-pct" type="number" inputmode="decimal" step="1" max="85" min="5" disabled readonly class="w-full text-sm font-extrabold text-amber-700 bg-transparent cursor-not-allowed focus:outline-none" />
                 <span class="text-[10px] font-semibold text-slate-400">%</span>
               </div>
             </div>
@@ -968,7 +968,7 @@
             applyModelDefaults(appState.model);
             showToast('Parameter kembali ke standar OEM');
           } else {
-            showToast('Mode edit parameter standar aktif');
+            showToast('Mode edit panjang baru aktif');
           }
           saveState();
           renderAll();
@@ -976,18 +976,6 @@
 
         document.getElementById('inp-std-length').addEventListener('input', (e) => {
           appState.panjangBaru = Math.max(1, Number(e.target.value) || 0);
-          saveState();
-          renderAll();
-        });
-        document.getElementById('inp-limit-pct').addEventListener('input', (e) => {
-          const val = Math.min(95, Math.max(5, Number(e.target.value) || 0));
-          appState.limitPct = val / 100;
-          saveState();
-          renderAll();
-        });
-        document.getElementById('inp-warn-pct').addEventListener('input', (e) => {
-          const val = Math.min(90, Math.max(1, Number(e.target.value) || 0));
-          appState.warningPct = val / 100;
           saveState();
           renderAll();
         });
@@ -1068,9 +1056,12 @@
       const limitInput = document.getElementById('inp-limit-pct');
       const warnInput = document.getElementById('inp-warn-pct');
 
+      // Hanya Panjang Baru yang dapat diedit saat Edit Std dicentang; Batas Limit & Warning terkunci
       stdInput.disabled = !appState.manualOverride;
-      limitInput.disabled = !appState.manualOverride;
-      warnInput.disabled = !appState.manualOverride;
+      limitInput.disabled = true;
+      limitInput.readOnly = true;
+      warnInput.disabled = true;
+      warnInput.readOnly = true;
 
       if (document.activeElement !== stdInput) stdInput.value = appState.panjangBaru;
       if (document.activeElement !== limitInput) limitInput.value = Math.round(appState.limitPct * 100);
