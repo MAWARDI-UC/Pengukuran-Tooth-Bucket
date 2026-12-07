@@ -167,14 +167,26 @@
             </div>
           </div>
 
-          <div>
-            <label for="inp-model" class="flex items-center gap-1.5 text-xs font-semibold text-slate-600 mb-1">
-              <span>Model Excavator (27 Referensi OEM)</span>
-              <span class="w-2 h-2 rounded-full bg-rose-600 inline-block" title="Wajib diisi"></span>
-            </label>
-            <select id="inp-model" class="w-full rounded-xl border-2 border-navy-800/30 bg-navy-50 px-3 py-3 text-sm font-extrabold text-navy-900 focus:outline-none focus:ring-2 focus:ring-navy-800">
-              <option value="">-- Pilih Model Excavator --</option>
-            </select>
+          <!-- Baris Model Excavator & Merk Tooth Bucket berdampingan -->
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="inp-model" class="flex items-center gap-1.5 text-xs font-semibold text-slate-600 mb-1">
+                <span>Model Excavator</span>
+                <span class="w-2 h-2 rounded-full bg-rose-600 inline-block" title="Wajib diisi"></span>
+              </label>
+              <select id="inp-model" class="w-full rounded-xl border-2 border-navy-800/30 bg-navy-50 px-2.5 py-2.5 text-xs sm:text-sm font-extrabold text-navy-900 focus:outline-none focus:ring-2 focus:ring-navy-800">
+                <option value="">-- Pilih Model --</option>
+              </select>
+            </div>
+            <div>
+              <label for="inp-tooth-brand" class="flex items-center gap-1.5 text-xs font-semibold text-slate-600 mb-1">
+                <span>Merk</span>
+                <span class="w-2 h-2 rounded-full bg-rose-600 inline-block" title="Wajib diisi"></span>
+              </label>
+              <select id="inp-tooth-brand" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2.5 text-xs sm:text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-navy-800">
+                <option value="">-- Pilih Merk --</option>
+              </select>
+            </div>
           </div>
 
           <div class="grid grid-cols-2 gap-3">
@@ -214,7 +226,7 @@
           <div class="flex items-center justify-between border-b border-navy-800/10 pb-2">
             <div>
               <h2 class="text-xs font-extrabold uppercase tracking-wider text-navy-800">2. Parameter Standar (Otomatis)</h2>
-              <p id="model-meta-info" class="text-[11px] text-slate-500 mt-0.5">Pilih Model • Standar OEM</p>
+              <p id="model-meta-info" class="text-[11px] text-slate-500 mt-0.5">Pilih Model &amp; Merk • Standar GET</p>
             </div>
             <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-navy-800 cursor-pointer select-none bg-white px-2.5 py-1.5 rounded-xl border border-navy-800/20">
               <input id="chk-manual-override" type="checkbox" class="rounded text-navy-800 focus:ring-navy-800 w-4 h-4" />
@@ -523,43 +535,325 @@
   </div>
 
   <!-- ============================================================== -->
-  <!-- LOGIKA APLIKASI, DATABASE 27 MODEL OEM & AUTO-KIRIM SPREADSHEET -->
+  <!-- LOGIKA APLIKASI, DATABASE 27 MODEL OEM & MERK TOOTH BUCKET     -->
   <!-- ============================================================== -->
   <script>
     /**
-     * Database Referensi 27 Model Excavator OEM
+     * Daftar Merk Tooth Bucket GET yang tersedia pada dropdown
+     */
+    const TOOTH_BRAND_OPTIONS = [
+      'OEM',
+      'ESCO',
+      'MTG',
+      'Hensley',
+      'Futang',
+      'Black Cat'
+    ];
+
+    /**
+     * Database Referensi 27 Model Excavator beserta variasi Part No. & Panjang Baru (mm) per Merk Tooth
      */
     const MODEL_DATABASE = {
-      'E6210F':      { brand: 'SDLG',    app: 'General / Quarry',             partNo: '1U3302RC',          stdMm: 250.0, limitPct: 0.40 },
-      'E6215H':      { brand: 'SDLG',    app: 'Heavy Duty / Quarry',          partNo: '1U3302RC',          stdMm: 250.0, limitPct: 0.40 },
-      'E6350H':      { brand: 'SDLG',    app: 'Mining / Overburden',          partNo: '1U3352RC',          stdMm: 280.0, limitPct: 0.40 },
-      'E6360F':      { brand: 'SDLG',    app: 'Heavy Duty Mining',            partNo: '1U3352RC',          stdMm: 280.0, limitPct: 0.40 },
-      'E6500F':      { brand: 'SDLG',    app: 'Heavy Mining / OB',            partNo: '9W8452RC',          stdMm: 320.0, limitPct: 0.40 },
-      'E6550F':      { brand: 'SDLG',    app: 'Heavy Mining / OB',            partNo: '9W8552RC',          stdMm: 345.0, limitPct: 0.40 },
-      'E6650F':      { brand: 'SDLG',    app: 'Large Mining',                 partNo: '9W8552RC',          stdMm: 365.0, limitPct: 0.40 },
-      'E6780H':      { brand: 'SDLG',    app: 'Large Mining / Rock',          partNo: '6I6602RC',          stdMm: 410.0, limitPct: 0.42 },
-      'E6920H':      { brand: 'SDLG',    app: 'Ultra-Class Mining',           partNo: '4T4702RC',          stdMm: 455.0, limitPct: 0.42 },
-      'ME105':       { brand: 'Komatsu', app: 'Mining / Mass Excavation',     partNo: 'XS85RC / XS115RC',  stdMm: 460.0, limitPct: 0.42 },
-      'ME109':       { brand: 'Komatsu', app: 'Mining / Mass Excavation',     partNo: 'XS115RC',           stdMm: 495.0, limitPct: 0.42 },
-      'PC1250SP-11R':{ brand: 'Komatsu', app: 'Mass Excavation / OB',         partNo: 'XS115RC',           stdMm: 510.0, limitPct: 0.42 },
-      'PC1250SP-8R': { brand: 'Komatsu', app: 'Mass Excavation / OB',         partNo: 'XS115RC',           stdMm: 510.0, limitPct: 0.42 },
-      'PC2000-11R':  { brand: 'Komatsu', app: 'Big Digger / Primary Loading', partNo: 'XS145RC / XS152RC', stdMm: 585.0, limitPct: 0.42 },
-      'PC2000-8':    { brand: 'Komatsu', app: 'Big Digger / Primary Loading', partNo: 'XS145RC / XS152RC', stdMm: 585.0, limitPct: 0.42 },
-      'R850LC-9':    { brand: 'Hyundai', app: 'Heavy Mining',                 partNo: '6I6602RC / V61SD',  stdMm: 425.0, limitPct: 0.42 },
-      'SE980LCW':    { brand: 'Shantui', app: 'Heavy Mining / OB',            partNo: '4T4702RC / V71SD',  stdMm: 460.0, limitPct: 0.42 },
-      'XE1250':      { brand: 'XCMG',    app: 'Mass Excavation / Mining',     partNo: 'V71SD / XS115RC',   stdMm: 510.0, limitPct: 0.42 },
-      'XE2000':      { brand: 'XCMG',    app: 'Big Digger / Primary Loading', partNo: 'V81SD / XS145RC',   stdMm: 580.0, limitPct: 0.42 },
-      'XE900D':      { brand: 'XCMG',    app: 'Mining / Overburden',          partNo: '4T4702RC / V69SD',  stdMm: 450.0, limitPct: 0.42 },
-      'ZX200-5G':    { brand: 'Hitachi', app: 'General Construction / Coal',  partNo: '4446218RC / 40RC',  stdMm: 242.0, limitPct: 0.40 },
-      'ZX210F-5G':   { brand: 'Hitachi', app: 'Forestry / General',           partNo: '4446218RC / 40RC',  stdMm: 242.0, limitPct: 0.40 },
-      'ZX350H-5G':   { brand: 'Hitachi', app: 'Heavy Duty / Mining',          partNo: '4446220HD / 50RC',  stdMm: 288.0, limitPct: 0.40 },
-      'ZX470H-5G':   { brand: 'Hitachi', app: 'Heavy Mining / Quarry',        partNo: '60RC / V51SD',      stdMm: 335.0, limitPct: 0.40 },
-      'ZX470LC-5G':  { brand: 'Hitachi', app: 'Heavy Mining / Quarry',        partNo: '60RC / V51SD',      stdMm: 335.0, limitPct: 0.40 },
-      'ZX870H-5G':   { brand: 'Hitachi', app: 'Mining / Overburden',          partNo: '85RC / V61SD',      stdMm: 435.0, limitPct: 0.42 },
-      'ZX870LCH-5G': { brand: 'Hitachi', app: 'Mining / Overburden',          partNo: '85RC / V61SD',      stdMm: 435.0, limitPct: 0.42 }
+      'E6210F':      {
+        brand: 'SDLG', app: 'General / Quarry', partNo: '1U3302RC', stdMm: 250.0, limitPct: 0.40,
+        toothBrands: {
+          'OEM':       { partNo: '1U3302RC',       stdMm: 250.0 },
+          'ESCO':      { partNo: 'V29SYL',         stdMm: 254.0 },
+          'MTG':       { partNo: 'MA30RC',         stdMm: 252.0 },
+          'Hensley':   { partNo: 'X290RC',         stdMm: 251.0 },
+          'Futang':    { partNo: 'FT-1U3302RC',    stdMm: 248.0 },
+          'Black Cat': { partNo: 'BC-1U3302RC',    stdMm: 250.0 }
+        }
+      },
+      'E6215H':      {
+        brand: 'SDLG', app: 'Heavy Duty / Quarry', partNo: '1U3302RC', stdMm: 250.0, limitPct: 0.40,
+        toothBrands: {
+          'OEM':       { partNo: '1U3302RC',       stdMm: 250.0 },
+          'ESCO':      { partNo: 'V29SYL',         stdMm: 254.0 },
+          'MTG':       { partNo: 'MA30RC',         stdMm: 252.0 },
+          'Hensley':   { partNo: 'X290RC',         stdMm: 251.0 },
+          'Futang':    { partNo: 'FT-1U3302RC',    stdMm: 248.0 },
+          'Black Cat': { partNo: 'BC-1U3302RC',    stdMm: 250.0 }
+        }
+      },
+      'E6350H':      {
+        brand: 'SDLG', app: 'Mining / Overburden', partNo: '1U3352RC', stdMm: 280.0, limitPct: 0.40,
+        toothBrands: {
+          'OEM':       { partNo: '1U3352RC',       stdMm: 280.0 },
+          'ESCO':      { partNo: 'V33SYL',         stdMm: 285.0 },
+          'MTG':       { partNo: 'MA40RC',         stdMm: 282.0 },
+          'Hensley':   { partNo: 'X330RC',         stdMm: 281.0 },
+          'Futang':    { partNo: 'FT-1U3352RC',    stdMm: 278.0 },
+          'Black Cat': { partNo: 'BC-1U3352RC',    stdMm: 280.0 }
+        }
+      },
+      'E6360F':      {
+        brand: 'SDLG', app: 'Heavy Duty Mining', partNo: '1U3352RC', stdMm: 280.0, limitPct: 0.40,
+        toothBrands: {
+          'OEM':       { partNo: '1U3352RC',       stdMm: 280.0 },
+          'ESCO':      { partNo: 'V33SYL',         stdMm: 285.0 },
+          'MTG':       { partNo: 'MA40RC',         stdMm: 282.0 },
+          'Hensley':   { partNo: 'X330RC',         stdMm: 281.0 },
+          'Futang':    { partNo: 'FT-1U3352RC',    stdMm: 278.0 },
+          'Black Cat': { partNo: 'BC-1U3352RC',    stdMm: 280.0 }
+        }
+      },
+      'E6500F':      {
+        brand: 'SDLG', app: 'Heavy Mining / OB', partNo: '9W8452RC', stdMm: 320.0, limitPct: 0.40,
+        toothBrands: {
+          'OEM':       { partNo: '9W8452RC',       stdMm: 320.0 },
+          'ESCO':      { partNo: 'V43SYL',         stdMm: 326.0 },
+          'MTG':       { partNo: 'MA55RC',         stdMm: 323.0 },
+          'Hensley':   { partNo: 'X450RC',         stdMm: 322.0 },
+          'Futang':    { partNo: 'FT-9W8452RC',    stdMm: 318.0 },
+          'Black Cat': { partNo: 'BC-9W8452RC',    stdMm: 320.0 }
+        }
+      },
+      'E6550F':      {
+        brand: 'SDLG', app: 'Heavy Mining / OB', partNo: '9W8552RC', stdMm: 345.0, limitPct: 0.40,
+        toothBrands: {
+          'OEM':       { partNo: '9W8552RC',       stdMm: 345.0 },
+          'ESCO':      { partNo: 'V51SYL',         stdMm: 350.0 },
+          'MTG':       { partNo: 'MA70RC',         stdMm: 348.0 },
+          'Hensley':   { partNo: 'X550RC',         stdMm: 346.0 },
+          'Futang':    { partNo: 'FT-9W8552RC',    stdMm: 342.0 },
+          'Black Cat': { partNo: 'BC-9W8552RC',    stdMm: 345.0 }
+        }
+      },
+      'E6650F':      {
+        brand: 'SDLG', app: 'Large Mining', partNo: '9W8552RC', stdMm: 365.0, limitPct: 0.40,
+        toothBrands: {
+          'OEM':       { partNo: '9W8552RC',       stdMm: 365.0 },
+          'ESCO':      { partNo: 'V59SD',          stdMm: 372.0 },
+          'MTG':       { partNo: 'MA85RC',         stdMm: 368.0 },
+          'Hensley':   { partNo: 'X600RC',         stdMm: 366.0 },
+          'Futang':    { partNo: 'FT-9W8552HD',    stdMm: 362.0 },
+          'Black Cat': { partNo: 'BC-9W8552HD',    stdMm: 365.0 }
+        }
+      },
+      'E6780H':      {
+        brand: 'SDLG', app: 'Large Mining / Rock', partNo: '6I6602RC', stdMm: 410.0, limitPct: 0.42,
+        toothBrands: {
+          'OEM':       { partNo: '6I6602RC',       stdMm: 410.0 },
+          'ESCO':      { partNo: 'V61SD',          stdMm: 418.0 },
+          'MTG':       { partNo: 'MA105RC',        stdMm: 414.0 },
+          'Hensley':   { partNo: 'X700RC',         stdMm: 412.0 },
+          'Futang':    { partNo: 'FT-6I6602RC',    stdMm: 406.0 },
+          'Black Cat': { partNo: 'BC-6I6602RC',    stdMm: 410.0 }
+        }
+      },
+      'E6920H':      {
+        brand: 'SDLG', app: 'Ultra-Class Mining', partNo: '4T4702RC', stdMm: 455.0, limitPct: 0.42,
+        toothBrands: {
+          'OEM':       { partNo: '4T4702RC',       stdMm: 455.0 },
+          'ESCO':      { partNo: 'V69SD',          stdMm: 462.0 },
+          'MTG':       { partNo: 'MA130RC',        stdMm: 458.0 },
+          'Hensley':   { partNo: 'X800RC',         stdMm: 456.0 },
+          'Futang':    { partNo: 'FT-4T4702RC',    stdMm: 450.0 },
+          'Black Cat': { partNo: 'BC-4T4702RC',    stdMm: 455.0 }
+        }
+      },
+      'ME105':       {
+        brand: 'Komatsu', app: 'Mining / Mass Excavation', partNo: 'XS85RC', stdMm: 460.0, limitPct: 0.42,
+        toothBrands: {
+          'OEM':       { partNo: 'XS85RC',         stdMm: 460.0 },
+          'ESCO':      { partNo: 'V69SD',          stdMm: 468.0 },
+          'MTG':       { partNo: 'MA130RC',        stdMm: 464.0 },
+          'Hensley':   { partNo: 'XS85RC-H',       stdMm: 462.0 },
+          'Futang':    { partNo: 'FT-XS85RC',      stdMm: 456.0 },
+          'Black Cat': { partNo: 'BC-XS85RC',      stdMm: 460.0 }
+        }
+      },
+      'ME109':       {
+        brand: 'Komatsu', app: 'Mining / Mass Excavation', partNo: 'XS115RC', stdMm: 495.0, limitPct: 0.42,
+        toothBrands: {
+          'OEM':       { partNo: 'XS115RC',        stdMm: 495.0 },
+          'ESCO':      { partNo: 'V71SD',          stdMm: 502.0 },
+          'MTG':       { partNo: 'MA155RC',        stdMm: 498.0 },
+          'Hensley':   { partNo: 'XS115RC-H',      stdMm: 496.0 },
+          'Futang':    { partNo: 'FT-XS115RC',     stdMm: 490.0 },
+          'Black Cat': { partNo: 'BC-XS115RC',     stdMm: 495.0 }
+        }
+      },
+      'PC1250SP-11R':{
+        brand: 'Komatsu', app: 'Mass Excavation / OB', partNo: 'XS115RC', stdMm: 510.0, limitPct: 0.42,
+        toothBrands: {
+          'OEM':       { partNo: 'XS115RC',        stdMm: 510.0 },
+          'ESCO':      { partNo: 'V71SD',          stdMm: 518.0 },
+          'MTG':       { partNo: 'MA155RC',        stdMm: 514.0 },
+          'Hensley':   { partNo: 'XS115RC-H',      stdMm: 512.0 },
+          'Futang':    { partNo: 'FT-XS115RC',     stdMm: 505.0 },
+          'Black Cat': { partNo: 'BC-XS115RC',     stdMm: 510.0 }
+        }
+      },
+      'PC1250SP-8R': {
+        brand: 'Komatsu', app: 'Mass Excavation / OB', partNo: 'XS115RC', stdMm: 510.0, limitPct: 0.42,
+        toothBrands: {
+          'OEM':       { partNo: 'XS115RC',        stdMm: 510.0 },
+          'ESCO':      { partNo: 'V71SD',          stdMm: 518.0 },
+          'MTG':       { partNo: 'MA155RC',        stdMm: 514.0 },
+          'Hensley':   { partNo: 'XS115RC-H',      stdMm: 512.0 },
+          'Futang':    { partNo: 'FT-XS115RC',     stdMm: 505.0 },
+          'Black Cat': { partNo: 'BC-XS115RC',     stdMm: 510.0 }
+        }
+      },
+      'PC2000-11R':  {
+        brand: 'Komatsu', app: 'Big Digger / Primary Loading', partNo: 'XS145RC', stdMm: 585.0, limitPct: 0.42,
+        toothBrands: {
+          'OEM':       { partNo: 'XS145RC',        stdMm: 585.0 },
+          'ESCO':      { partNo: 'V81SD',          stdMm: 595.0 },
+          'MTG':       { partNo: 'MA180RC',        stdMm: 590.0 },
+          'Hensley':   { partNo: 'XS152RC-H',      stdMm: 588.0 },
+          'Futang':    { partNo: 'FT-XS145RC',     stdMm: 580.0 },
+          'Black Cat': { partNo: 'BC-XS145RC',     stdMm: 585.0 }
+        }
+      },
+      'PC2000-8':    {
+        brand: 'Komatsu', app: 'Big Digger / Primary Loading', partNo: 'XS145RC', stdMm: 585.0, limitPct: 0.42,
+        toothBrands: {
+          'OEM':       { partNo: 'XS145RC',        stdMm: 585.0 },
+          'ESCO':      { partNo: 'V81SD',          stdMm: 595.0 },
+          'MTG':       { partNo: 'MA180RC',        stdMm: 590.0 },
+          'Hensley':   { partNo: 'XS152RC-H',      stdMm: 588.0 },
+          'Futang':    { partNo: 'FT-XS145RC',     stdMm: 580.0 },
+          'Black Cat': { partNo: 'BC-XS145RC',     stdMm: 585.0 }
+        }
+      },
+      'R850LC-9':    {
+        brand: 'Hyundai', app: 'Heavy Mining', partNo: '6I6602RC', stdMm: 425.0, limitPct: 0.42,
+        toothBrands: {
+          'OEM':       { partNo: '6I6602RC',       stdMm: 425.0 },
+          'ESCO':      { partNo: 'V61SD',          stdMm: 432.0 },
+          'MTG':       { partNo: 'MA105RC',        stdMm: 428.0 },
+          'Hensley':   { partNo: 'X700RC',         stdMm: 426.0 },
+          'Futang':    { partNo: 'FT-6I6602RC',    stdMm: 420.0 },
+          'Black Cat': { partNo: 'BC-6I6602RC',    stdMm: 425.0 }
+        }
+      },
+      'SE980LCW':    {
+        brand: 'Shantui', app: 'Heavy Mining / OB', partNo: '4T4702RC', stdMm: 460.0, limitPct: 0.42,
+        toothBrands: {
+          'OEM':       { partNo: '4T4702RC',       stdMm: 460.0 },
+          'ESCO':      { partNo: 'V71SD',          stdMm: 468.0 },
+          'MTG':       { partNo: 'MA130RC',        stdMm: 464.0 },
+          'Hensley':   { partNo: 'X800RC',         stdMm: 462.0 },
+          'Futang':    { partNo: 'FT-4T4702RC',    stdMm: 455.0 },
+          'Black Cat': { partNo: 'BC-4T4702RC',    stdMm: 460.0 }
+        }
+      },
+      'XE1250':      {
+        brand: 'XCMG', app: 'Mass Excavation / Mining', partNo: 'V71SD', stdMm: 510.0, limitPct: 0.42,
+        toothBrands: {
+          'OEM':       { partNo: 'XE1250-RC',      stdMm: 510.0 },
+          'ESCO':      { partNo: 'V71SD',          stdMm: 518.0 },
+          'MTG':       { partNo: 'MA155RC',        stdMm: 514.0 },
+          'Hensley':   { partNo: 'XS115RC-H',      stdMm: 512.0 },
+          'Futang':    { partNo: 'FT-V71SD',       stdMm: 505.0 },
+          'Black Cat': { partNo: 'BC-V71SD',       stdMm: 510.0 }
+        }
+      },
+      'XE2000':      {
+        brand: 'XCMG', app: 'Big Digger / Primary Loading', partNo: 'V81SD', stdMm: 580.0, limitPct: 0.42,
+        toothBrands: {
+          'OEM':       { partNo: 'XE2000-RC',      stdMm: 580.0 },
+          'ESCO':      { partNo: 'V81SD',          stdMm: 590.0 },
+          'MTG':       { partNo: 'MA180RC',        stdMm: 585.0 },
+          'Hensley':   { partNo: 'XS145RC-H',      stdMm: 582.0 },
+          'Futang':    { partNo: 'FT-V81SD',       stdMm: 575.0 },
+          'Black Cat': { partNo: 'BC-V81SD',       stdMm: 580.0 }
+        }
+      },
+      'XE900D':      {
+        brand: 'XCMG', app: 'Mining / Overburden', partNo: '4T4702RC', stdMm: 450.0, limitPct: 0.42,
+        toothBrands: {
+          'OEM':       { partNo: '4T4702RC',       stdMm: 450.0 },
+          'ESCO':      { partNo: 'V69SD',          stdMm: 458.0 },
+          'MTG':       { partNo: 'MA130RC',        stdMm: 454.0 },
+          'Hensley':   { partNo: 'X800RC',         stdMm: 452.0 },
+          'Futang':    { partNo: 'FT-V69SD',       stdMm: 446.0 },
+          'Black Cat': { partNo: 'BC-V69SD',       stdMm: 450.0 }
+        }
+      },
+      'ZX200-5G':    {
+        brand: 'Hitachi', app: 'General Construction / Coal', partNo: '4446218RC', stdMm: 242.0, limitPct: 0.40,
+        toothBrands: {
+          'OEM':       { partNo: '4446218RC',      stdMm: 242.0 },
+          'ESCO':      { partNo: 'V23SYL',         stdMm: 246.0 },
+          'MTG':       { partNo: 'MA20RC',         stdMm: 244.0 },
+          'Hensley':   { partNo: 'X220RC',         stdMm: 243.0 },
+          'Futang':    { partNo: 'FT-40RC',        stdMm: 240.0 },
+          'Black Cat': { partNo: 'BC-40RC',        stdMm: 242.0 }
+        }
+      },
+      'ZX210F-5G':   {
+        brand: 'Hitachi', app: 'Forestry / General', partNo: '4446218RC', stdMm: 242.0, limitPct: 0.40,
+        toothBrands: {
+          'OEM':       { partNo: '4446218RC',      stdMm: 242.0 },
+          'ESCO':      { partNo: 'V23SYL',         stdMm: 246.0 },
+          'MTG':       { partNo: 'MA20RC',         stdMm: 244.0 },
+          'Hensley':   { partNo: 'X220RC',         stdMm: 243.0 },
+          'Futang':    { partNo: 'FT-40RC',        stdMm: 240.0 },
+          'Black Cat': { partNo: 'BC-40RC',        stdMm: 242.0 }
+        }
+      },
+      'ZX350H-5G':   {
+        brand: 'Hitachi', app: 'Heavy Duty / Mining', partNo: '4446220HD', stdMm: 288.0, limitPct: 0.40,
+        toothBrands: {
+          'OEM':       { partNo: '4446220HD',      stdMm: 288.0 },
+          'ESCO':      { partNo: 'V33SYL',         stdMm: 294.0 },
+          'MTG':       { partNo: 'MA40RC',         stdMm: 290.0 },
+          'Hensley':   { partNo: 'X330RC',         stdMm: 289.0 },
+          'Futang':    { partNo: 'FT-50RC',        stdMm: 285.0 },
+          'Black Cat': { partNo: 'BC-50RC',        stdMm: 288.0 }
+        }
+      },
+      'ZX470H-5G':   {
+        brand: 'Hitachi', app: 'Heavy Mining / Quarry', partNo: '60RC', stdMm: 335.0, limitPct: 0.40,
+        toothBrands: {
+          'OEM':       { partNo: '60RC',           stdMm: 335.0 },
+          'ESCO':      { partNo: 'V51SD',          stdMm: 342.0 },
+          'MTG':       { partNo: 'MA70RC',         stdMm: 338.0 },
+          'Hensley':   { partNo: 'X550RC',         stdMm: 336.0 },
+          'Futang':    { partNo: 'FT-60RC',        stdMm: 332.0 },
+          'Black Cat': { partNo: 'BC-60RC',        stdMm: 335.0 }
+        }
+      },
+      'ZX470LC-5G':  {
+        brand: 'Hitachi', app: 'Heavy Mining / Quarry', partNo: '60RC', stdMm: 335.0, limitPct: 0.40,
+        toothBrands: {
+          'OEM':       { partNo: '60RC',           stdMm: 335.0 },
+          'ESCO':      { partNo: 'V51SD',          stdMm: 342.0 },
+          'MTG':       { partNo: 'MA70RC',         stdMm: 338.0 },
+          'Hensley':   { partNo: 'X550RC',         stdMm: 336.0 },
+          'Futang':    { partNo: 'FT-60RC',        stdMm: 332.0 },
+          'Black Cat': { partNo: 'BC-60RC',        stdMm: 335.0 }
+        }
+      },
+      'ZX870H-5G':   {
+        brand: 'Hitachi', app: 'Mining / Overburden', partNo: '85RC', stdMm: 435.0, limitPct: 0.42,
+        toothBrands: {
+          'OEM':       { partNo: '85RC',           stdMm: 435.0 },
+          'ESCO':      { partNo: 'V61SD',          stdMm: 442.0 },
+          'MTG':       { partNo: 'MA105RC',        stdMm: 438.0 },
+          'Hensley':   { partNo: 'X700RC',         stdMm: 436.0 },
+          'Futang':    { partNo: 'FT-85RC',        stdMm: 430.0 },
+          'Black Cat': { partNo: 'BC-85RC',        stdMm: 435.0 }
+        }
+      },
+      'ZX870LCH-5G': {
+        brand: 'Hitachi', app: 'Mining / Overburden', partNo: '85RC', stdMm: 435.0, limitPct: 0.42,
+        toothBrands: {
+          'OEM':       { partNo: '85RC',           stdMm: 435.0 },
+          'ESCO':      { partNo: 'V61SD',          stdMm: 442.0 },
+          'MTG':       { partNo: 'MA105RC',        stdMm: 438.0 },
+          'Hensley':   { partNo: 'X700RC',         stdMm: 436.0 },
+          'Futang':    { partNo: 'FT-85RC',        stdMm: 430.0 },
+          'Black Cat': { partNo: 'BC-85RC',        stdMm: 435.0 }
+        }
+      }
     };
 
-    const STORAGE_KEY = 'tooth_bucket_monitor_v3';
+    const STORAGE_KEY = 'tooth_bucket_monitor_v4';
     const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbwrnQaP76P6FL--2UtrApKm5cBHvjpEYxKi0Mecc6nBOQJ03XtJdLkUDWPQ4LB2wpW2/exec';
     const QUEUE_KEY = 'tooth_bucket_offline_queue_v2';
     const SYNC_META_KEY = 'tooth_bucket_sync_meta_v2';
@@ -574,6 +868,7 @@
         kodeUnit: '',
         tanggal: '',
         model: '',
+        toothBrand: '',
         hmSaatIni: '',
         hmPasang: '',
         lokasi: '',
@@ -673,6 +968,48 @@
     }
 
     /**
+     * Mengambil kombinasi spesifikasi Part No. & Panjang Baru berdasarkan Model Excavator + Merk Tooth Bucket
+     */
+    function getResolvedModelSpec() {
+      if (!appState.model || !MODEL_DATABASE[appState.model]) {
+        return {
+          brand: 'Pilih Model',
+          app: 'Standar GET',
+          partNo: '-',
+          stdMm: Number(appState.panjangBaru) || 510.0,
+          limitPct: Number(appState.limitPct) || 0.42,
+          hasBoth: false
+        };
+      }
+
+      const ref = MODEL_DATABASE[appState.model];
+      if (!appState.toothBrand) {
+        return {
+          brand: ref.brand,
+          app: ref.app,
+          partNo: '-',
+          stdMm: ref.stdMm,
+          limitPct: ref.limitPct,
+          hasBoth: false
+        };
+      }
+
+      const brandSpec = (ref.toothBrands && ref.toothBrands[appState.toothBrand]) || {
+        partNo: ref.partNo,
+        stdMm: ref.stdMm
+      };
+
+      return {
+        brand: ref.brand,
+        app: ref.app,
+        partNo: brandSpec.partNo,
+        stdMm: brandSpec.stdMm,
+        limitPct: ref.limitPct,
+        hasBoth: true
+      };
+    }
+
+    /**
      * Mengambil nama Site aktif (jika "Lainnya", gunakan isian manual)
      */
     function getActiveSiteName() {
@@ -704,6 +1041,9 @@
       if (!appState.model || !MODEL_DATABASE[appState.model]) {
         missing.push({ id: 'inp-model', label: 'Model Excavator' });
       }
+      if (!appState.toothBrand) {
+        missing.push({ id: 'inp-tooth-brand', label: 'Merk Tooth' });
+      }
       const hmNowStr = String(appState.hmSaatIni ?? '').trim();
       if (hmNowStr === '' || isNaN(Number(hmNowStr)) || Number(hmNowStr) <= 0) {
         missing.push({ id: 'inp-hm-now', label: 'HM Saat Ini' });
@@ -726,6 +1066,7 @@
         'inp-kode-unit',
         'inp-tanggal',
         'inp-model',
+        'inp-tooth-brand',
         'inp-hm-now',
         'inp-lokasi',
         'inp-inspector'
@@ -912,7 +1253,7 @@
      * Bentuk Payload Terstruktur untuk Spreadsheet PIC (REKAP_HEADER & DETAIL_TOOTH)
      */
     function buildSpreadsheetPayload() {
-      const ref = MODEL_DATABASE[appState.model] || { brand: '-', partNo: '-', stdMm: Number(appState.panjangBaru) || 0, limitPct: Number(appState.limitPct) || 0.42 };
+      const spec = getResolvedModelSpec();
       const hmSekarangNum = Number(appState.hmSaatIni) || 0;
       const hmPasangNum = appState.hmPasang === '' || appState.hmPasang === null ? 0 : (Number(appState.hmPasang) || 0);
       const hmTerpakai = appState.hmPasang === '' || appState.hmPasang === null ? 0 : Math.max(0, hmSekarangNum - hmPasangNum);
@@ -949,13 +1290,14 @@
           siteOption: appState.site || '',
           kodeUnit: (appState.kodeUnit || '').trim(),
           model: appState.model,
-          brand: ref.brand,
+          toothBrand: appState.toothBrand || '',
+          brand: spec.brand,
           tanggal: appState.tanggal,
           lokasi: (appState.lokasi || '').trim(),
           hmSekarang: hmSekarangNum,
           hmPasang: hmPasangNum,
           hmTerpakai,
-          partNo: ref.partNo,
+          partNo: spec.partNo,
           stdMm: Number(appState.panjangBaru) || 0,
           limitPct: Number(((Number(appState.limitPct) || 0) * 100).toFixed(1)),
           inspector: (appState.inspector || '').trim()
@@ -984,6 +1326,7 @@
       document.getElementById('inp-kode-unit').value = appState.kodeUnit || '';
       document.getElementById('inp-tanggal').value = appState.tanggal || '';
       document.getElementById('inp-model').value = appState.model || '';
+      document.getElementById('inp-tooth-brand').value = appState.toothBrand || '';
       document.getElementById('inp-hm-now').value = appState.hmSaatIni ?? '';
       document.getElementById('inp-hm-install').value = appState.hmPasang ?? '';
       document.getElementById('inp-lokasi').value = appState.lokasi || '';
@@ -993,7 +1336,7 @@
     }
 
     /**
-     * Inisialisasi Dropdown 27 Model & Event Listener
+     * Inisialisasi Dropdown 27 Model, Dropdown Merk Tooth & Event Listener
      */
     function initApp() {
       const modelSelect = document.getElementById('inp-model');
@@ -1002,8 +1345,18 @@
           const item = MODEL_DATABASE[code];
           const opt = document.createElement('option');
           opt.value = code;
-          opt.textContent = `${code} — ${item.brand} (${fmtNum(item.stdMm, 0)} mm)`;
+          opt.textContent = `${code} (${item.brand})`;
           modelSelect.appendChild(opt);
+        });
+      }
+
+      const brandSelect = document.getElementById('inp-tooth-brand');
+      if (brandSelect.options.length <= 1) {
+        TOOTH_BRAND_OPTIONS.forEach((brandName) => {
+          const opt = document.createElement('option');
+          opt.value = brandName;
+          opt.textContent = brandName;
+          brandSelect.appendChild(opt);
         });
       }
 
@@ -1039,12 +1392,25 @@
         document.getElementById('inp-model').addEventListener('change', (e) => {
           appState.model = e.target.value;
           if (appState.model && !appState.manualOverride) {
-            applyModelDefaults(appState.model);
+            applyModelAndBrandDefaults();
           }
           saveState();
           renderAll();
-          if (appState.model) {
-            showToast(`Model diubah ke ${appState.model}`);
+          if (appState.model && appState.toothBrand) {
+            const spec = getResolvedModelSpec();
+            showToast(`${appState.model} (${appState.toothBrand}): ${spec.partNo} • ${fmtNum(spec.stdMm, 0)} mm`);
+          }
+        });
+        document.getElementById('inp-tooth-brand').addEventListener('change', (e) => {
+          appState.toothBrand = e.target.value;
+          if (!appState.manualOverride) {
+            applyModelAndBrandDefaults();
+          }
+          saveState();
+          renderAll();
+          if (appState.model && appState.toothBrand) {
+            const spec = getResolvedModelSpec();
+            showToast(`Merk ${appState.toothBrand}: ${spec.partNo} • ${fmtNum(spec.stdMm, 0)} mm`);
           }
         });
         document.getElementById('inp-hm-now').addEventListener('input', (e) => {
@@ -1073,8 +1439,8 @@
         document.getElementById('chk-manual-override').addEventListener('change', (e) => {
           appState.manualOverride = e.target.checked;
           if (!appState.manualOverride) {
-            applyModelDefaults(appState.model);
-            showToast('Panjang baru kembali ke standar OEM');
+            applyModelAndBrandDefaults();
+            showToast('Panjang baru kembali ke standar merk');
           } else {
             showToast('Mode edit Panjang Baru aktif');
           }
@@ -1119,18 +1485,21 @@
       }
     }
 
-    function applyModelDefaults(modelCode) {
-      const ref = MODEL_DATABASE[modelCode] || MODEL_DATABASE['PC1250SP-8R'];
-      appState.panjangBaru = ref.stdMm;
-      appState.limitPct = ref.limitPct;
-      appState.warningPct = Math.max(0.10, Number((ref.limitPct - 0.10).toFixed(2)));
+    /**
+     * Terapkan Panjang Baru & Batas Limit sesuai Model Excavator + Merk Tooth Bucket
+     */
+    function applyModelAndBrandDefaults() {
+      const spec = getResolvedModelSpec();
+      appState.panjangBaru = spec.stdMm;
+      appState.limitPct = spec.limitPct;
+      appState.warningPct = Math.max(0.10, Number((spec.limitPct - 0.10).toFixed(2)));
     }
 
     /**
      * Render seluruh tampilan berdasarkan state terkini
      */
     function renderAll() {
-      const ref = MODEL_DATABASE[appState.model] || { brand: 'Pilih Model', app: 'Standar OEM', partNo: '-', stdMm: 510.0, limitPct: 0.42 };
+      const spec = getResolvedModelSpec();
       const hmSekarangNum = Number(appState.hmSaatIni) || 0;
       const hmPasangNum = appState.hmPasang === '' || appState.hmPasang === null ? 0 : (Number(appState.hmPasang) || 0);
       const hmTerpakai = appState.hmPasang === '' || appState.hmPasang === null ? 0 : Math.max(0, hmSekarangNum - hmPasangNum);
@@ -1160,8 +1529,9 @@
       document.getElementById('summary-avg-wear').textContent = `${fmtNum(summary.avgWearPct * 100, 1)}%`;
       document.getElementById('summary-min-hm').textContent = `${fmtNum(summary.minLife, 0)} HM`;
 
-      document.getElementById('model-meta-info').textContent = `${ref.brand} • ${ref.app}`;
-      document.getElementById('disp-part-no').textContent = ref.partNo;
+      const brandLabel = appState.toothBrand ? `Merk ${appState.toothBrand}` : 'Pilih Merk Tooth';
+      document.getElementById('model-meta-info').textContent = `${spec.brand} • ${brandLabel}`;
+      document.getElementById('disp-part-no').textContent = spec.partNo;
       document.getElementById('disp-hm-used').textContent = `${fmtNum(hmTerpakai, 0)} HM`;
       document.getElementById('disp-limit-mm').textContent = `${fmtNum(limitMm, 1)} mm`;
 
@@ -1578,20 +1948,21 @@
      * Format Rekap Teks WhatsApp & Kirim Otomatis ke Google Sheets
      */
     function generateWhatsAppText() {
-      const ref = MODEL_DATABASE[appState.model] || { brand: '-', partNo: '-', stdMm: 510.0, limitPct: 0.42 };
+      const spec = getResolvedModelSpec();
       const hmSekarangNum = Number(appState.hmSaatIni) || 0;
       const hmPasangNum = appState.hmPasang === '' || appState.hmPasang === null ? 0 : (Number(appState.hmPasang) || 0);
       const hmTerpakai = appState.hmPasang === '' || appState.hmPasang === null ? 0 : Math.max(0, hmSekarangNum - hmPasangNum);
       const summary = calculateBucketSummary();
       const visibleCount = appState.showOptional ? 8 : 6;
       const activeSite = getActiveSiteName() || '-';
+      const merkText = appState.toothBrand ? ` | Merk: ${appState.toothBrand}` : '';
 
       const lines = [
         `*LAPORAN INSPEKSI TOOTH BUCKET*`,
-        `Site: *${activeSite}* | Unit: *${appState.kodeUnit || '-'}* (${appState.model || '-'})`,
+        `Site: *${activeSite}* | Unit: *${appState.kodeUnit || '-'}* (${appState.model || '-'}${merkText})`,
         `Tanggal: ${appState.tanggal || '-'} | Lokasi: ${appState.lokasi || '-'}`,
         `HM Unit: ${fmtNum(hmSekarangNum, 0)} | HM Pasang: ${appState.hmPasang === '' ? '-' : fmtNum(hmPasangNum, 0)} (*${fmtNum(hmTerpakai, 0)} HM*)`,
-        `Part: ${ref.partNo} | Std: ${fmtNum(appState.panjangBaru, 1)} mm | Limit: ${Math.round(appState.limitPct * 100)}%`,
+        `Part: ${spec.partNo} | Std: ${fmtNum(appState.panjangBaru, 1)} mm | Limit: ${Math.round(appState.limitPct * 100)}%`,
         `Inspector: ${appState.inspector || '-'}`,
         `--------------------------------`,
         `*HASIL PENGUKURAN (Kiri → Kanan):*`
