@@ -734,7 +734,7 @@
         brand: 'Shantui', app: 'Heavy Mining / OB', partNo: '4T4702RC', stdMm: 460.0, limitPct: 0.42,
         toothBrands: {
           'OEM':       { partNo: '4T4702RC',       stdMm: 460.0 },
-          'ESCO N65':  { partNo: 'N65VX',          stdMm: 470.0 },
+          'ESCO':      { partNo: 'V71SD',          stdMm: 468.0 },
           'MTG':       { partNo: 'MA130RC',        stdMm: 464.0 },
           'Hensley':   { partNo: 'X800RC',         stdMm: 462.0 },
           'Futang':    { partNo: 'FT-4T4702RC',    stdMm: 455.0 },
@@ -745,7 +745,7 @@
         brand: 'XCMG', app: 'Mass Excavation / Mining', partNo: 'V71SD', stdMm: 510.0, limitPct: 0.42,
         toothBrands: {
           'OEM':       { partNo: 'XE1250-RC',      stdMm: 510.0 },
-          'ESCO':      { partNo: 'V71SD',          stdMm: 518.0 },
+          'ESCO N70':  { partNo: 'N70VX',          stdMm: 519.0 },
           'MTG':       { partNo: 'MA155RC',        stdMm: 514.0 },
           'Hensley':   { partNo: 'XS115RC-H',      stdMm: 512.0 },
           'Futang':    { partNo: 'FT-V71SD',       stdMm: 505.0 },
@@ -756,7 +756,7 @@
         brand: 'XCMG', app: 'Big Digger / Primary Loading', partNo: 'V81SD', stdMm: 580.0, limitPct: 0.42,
         toothBrands: {
           'OEM':       { partNo: 'XE2000-RC',      stdMm: 580.0 },
-          'ESCO N70':  { partNo: 'N70VX',          stdMm: 519.0 },
+          'ESCO':      { partNo: 'V81SD',          stdMm: 590.0 },
           'MTG':       { partNo: 'MA180RC',        stdMm: 585.0 },
           'Hensley':   { partNo: 'XS145RC-H',      stdMm: 582.0 },
           'Futang':    { partNo: 'FT-V81SD',       stdMm: 575.0 },
@@ -1342,6 +1342,32 @@
     /**
      * Inisialisasi Dropdown 27 Model, Dropdown Merk Tooth & Event Listener
      */
+    function populateToothBrandOptions(modelCode) {
+      const brandSelect = document.getElementById('inp-tooth-brand');
+      if (!brandSelect) return;
+
+      const prevValue = appState.toothBrand || '';
+      const brands =
+        modelCode && MODEL_DATABASE[modelCode] && MODEL_DATABASE[modelCode].toothBrands
+          ? Object.keys(MODEL_DATABASE[modelCode].toothBrands)
+          : TOOTH_BRAND_OPTIONS;
+
+      brandSelect.innerHTML = '<option value="">-- Pilih Merk --</option>';
+      brands.forEach((brandName) => {
+        const opt = document.createElement('option');
+        opt.value = brandName;
+        opt.textContent = brandName;
+        brandSelect.appendChild(opt);
+      });
+
+      if (prevValue && brands.includes(prevValue)) {
+        brandSelect.value = prevValue;
+      } else {
+        brandSelect.value = '';
+        appState.toothBrand = '';
+      }
+    }
+
     function initApp() {
       const modelSelect = document.getElementById('inp-model');
       if (modelSelect.options.length <= 1) {
@@ -1354,15 +1380,7 @@
         });
       }
 
-      const brandSelect = document.getElementById('inp-tooth-brand');
-      if (brandSelect.options.length <= 1) {
-        TOOTH_BRAND_OPTIONS.forEach((brandName) => {
-          const opt = document.createElement('option');
-          opt.value = brandName;
-          opt.textContent = brandName;
-          brandSelect.appendChild(opt);
-        });
-      }
+      populateToothBrandOptions(appState.model);
 
       syncInputsFromState();
 
@@ -1395,6 +1413,7 @@
         });
         document.getElementById('inp-model').addEventListener('change', (e) => {
           appState.model = e.target.value;
+          populateToothBrandOptions(appState.model);
           if (appState.model && !appState.manualOverride) {
             applyModelAndBrandDefaults();
           }
