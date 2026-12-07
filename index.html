@@ -1260,12 +1260,14 @@
       const summary = calculateBucketSummary();
       const visibleCount = appState.showOptional ? 8 : 6;
       const activeSite = getActiveSiteName();
+      const merkToothVal = (appState.toothBrand || '').trim();
 
       const teeth = appState.teeth.slice(0, visibleCount).map((t) => {
         const m = calculateToothMetrics(t);
         return {
           no: t.no,
           posisi: t.posisi,
+          merkTooth: merkToothVal,
           stdMm: Number(m.panjangBaru.toFixed(1)),
           limitMm: Number(m.panjangLimit.toFixed(1)),
           aktualMm: m.hasInput ? Number(m.panjangAktual.toFixed(1)) : '',
@@ -1285,12 +1287,14 @@
         clientTimestamp: new Date().toISOString(),
         source: 'tooth-bucket-monitor-web',
         site: activeSite,
+        merkTooth: merkToothVal,
         unit: {
           site: activeSite,
           siteOption: appState.site || '',
           kodeUnit: (appState.kodeUnit || '').trim(),
           model: appState.model,
-          toothBrand: appState.toothBrand || '',
+          merkTooth: merkToothVal,
+          toothBrand: merkToothVal,
           brand: spec.brand,
           tanggal: appState.tanggal,
           lokasi: (appState.lokasi || '').trim(),
